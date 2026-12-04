@@ -458,6 +458,22 @@ def _build_api_overview_payload(
     }
 
 
+_TOP_CAPTURE_CONTAINERS = frozenset({"pages", "login", "forgot-password", "screenshots", "public", "client", "admin"})
+
+
+def _published_image_name(cand: Path) -> str:
+    """Build a collision-free published filename for generic screenshot names (including nested workflow folders)."""
+    raw_name = cand.name
+    stem_low = cand.stem.lower()
+    if (stem_low in GENERIC_IMAGE_STEMS or stem_low.startswith("form-")) and cand.parent.name:
+        parent_slug = slugify(cand.parent.name)
+        gp_name = cand.parent.parent.name if cand.parent.parent else ""
+        if gp_name and gp_name.lower() not in _TOP_CAPTURE_CONTAINERS:
+            return f"{slugify(gp_name)}-{parent_slug}-{raw_name}"
+        return f"{parent_slug}-{raw_name}"
+    return raw_name
+
+
 class ScreenshotPublisher:
     """Finds a page's screenshot. Copying/blurring it is done later, inside the page's own job."""
 
@@ -482,9 +498,7 @@ class ScreenshotPublisher:
         for cand in candidates:
             try:
                 if cand.is_file():
-                    raw_name = cand.name
-                    if cand.stem.lower() in GENERIC_IMAGE_STEMS and cand.parent.name:
-                        raw_name = f"{slugify(cand.parent.name)}-{raw_name}"
+                    raw_name = _published_image_name(cand)
                     dest = self.static_root / "img" / self.portal / raw_name
                     return f"/img/{self.portal}/{quote(raw_name)}", cand, dest
             except OSError:
@@ -509,11 +523,7 @@ class ScreenshotPublisher:
                     return
                 seen_src.add(rp)
                 seen_hashes.add(img_hash)
-                raw_name = cand.name
-                if cand.stem.lower() in GENERIC_IMAGE_STEMS and cand.parent.name:
-                    raw_name = f"{slugify(cand.parent.name)}-{raw_name}"
-                elif cand.parent.name and cand.stem.lower().startswith("form-"):
-                    raw_name = f"{slugify(cand.parent.name)}-{raw_name}"
+                raw_name = _published_image_name(cand)
                 dest = self.static_root / "img" / self.portal / raw_name
                 found.append((f"/img/{self.portal}/{quote(raw_name)}", cand, dest))
             except OSError:
@@ -1273,8 +1283,10 @@ class DocumentationPipeline:
     def process_frontend_folder(self, input_dir: Path, portal: str | None = None) -> None:
         portal = portal or DEFAULT_FRONTEND_PORTAL
         portal_structure = load_or_build_portal_structure(input_dir, compiler=self.compiler)
-        nav_graph = build_site_graph_from_navigation(input_dir, portal_structure=portal_structure)
-        if nav_graph is not None:
+        nav_graph = build_site_graph_from_navigation(
+            input_dir, portal_structure=portal_structure, portal=portal
+        )
+        if nav_graph is not None and nav_graph[0]:
             planned_docs, route_map = nav_graph
             logger.info(
                 "Portal '%s': %d page(s) planned via hybrid structure (%s, %d menu groups).",
@@ -1313,7 +1325,9 @@ class DocumentationPipeline:
                 raw = load_and_check_json_file(doc.json_path)
                 extracted = extract_structured_frontend_fields(raw)
                 publisher = ScreenshotPublisher(self.static_root, portal, [doc.json_path.parent, input_dir])
-                shot_ref = raw.get("screenshot") or raw.get("screenshotPath")
+                shot_ref: Any = str(doc.screenshot_path) if doc.screenshot_path else (
+                    raw.get("screenshot") or raw.get("screenshotPath")
+                )
                 if isinstance(shot_ref, dict):
                     shot_ref = shot_ref.get("path") or shot_ref.get("file")
                 resolved_shots = publisher.resolve_all(str(shot_ref) if shot_ref else None, doc.json_path.parent)
@@ -1988,14 +2002,23 @@ class DocumentationPipeline:
 
         # Backend APIs & Technical docs belong under admin-documentation/developer-docs/
         if not portal_filter or portal_filter == "admin":
-            # Support new split layout (`backend/admin-api/` + `backend/client-api/`)
-            # with automatic backward-compatible fallback to legacy `backend/api/` if `admin-api/` is absent.
-            admin_api_root = project_dir / "backend" / "admin-api"
-            admin_api_base = admin_api_root if admin_api_root.is_dir() else (project_dir / "backend" / "api")
+            # Support hyphenated, spaced, or underscored folder names (`admin-api` / `admin api` / `admin_api`,
+            # `client-api` / `client api` / `client_api`) plus legacy `backend/api/` fallback.
+            backend_root = project_dir / "backend"
+
+            def _pick_dir(parent: Path, *candidates: str) -> Path:
+                for name in candidates:
+                    cand = parent / name
+                    if cand.is_dir():
+                        return cand
+                return parent / candidates[0]
+
+            admin_api_base = _pick_dir(backend_root, "admin-api", "admin api", "admin_api", "api")
+            client_api_base = _pick_dir(backend_root, "client-api", "client api", "client_api")
             api_scan_plan: list[tuple[str, str, int, str, Path]] = [
-                ("admin-api", "Admin API", 1, "liferay-api", admin_api_base / "liferay"),
-                ("admin-api", "Admin API", 1, "springboot-api", admin_api_base / "springboot"),
-                ("client-api", "Client API", 2, "liferay-api", project_dir / "backend" / "client-api"),
+                ("admin-api", "Admin API", 1, "liferay-api", _pick_dir(admin_api_base, "liferay", "liferay-api", "liferay api")),
+                ("admin-api", "Admin API", 1, "springboot-api", _pick_dir(admin_api_base, "springboot", "spring-boot", "springboot-api", "spring boot")),
+                ("client-api", "Client API", 2, "liferay-api", client_api_base),
             ]
             for group_slug, group_label, group_pos, api_source, api_dir in api_scan_plan:
                 if api_dir.is_dir():
