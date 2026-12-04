@@ -3,15 +3,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {themes as prismThemes} from 'prism-react-renderer';
-
+ 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
+ 
 /**
  * Isolated single-portal build selector.
  * Matches DevOps Pipeline 4 (DOCS_PORTAL=user | client | admin) and local PORTAL=...
  */
 const RAW_PORTAL = (process.env.DOCS_PORTAL || process.env.PORTAL || 'user').toLowerCase();
-
+ 
 /** @type {Record<string, 'user' | 'client' | 'admin'>} */
 const PORTAL_ALIASES = {
   user: 'user',
@@ -21,13 +21,13 @@ const PORTAL_ALIASES = {
   admin: 'admin',
 };
 const PORTAL = PORTAL_ALIASES[RAW_PORTAL];
-
+ 
 if (!PORTAL) {
   throw new Error(
     `Invalid DOCS_PORTAL/PORTAL="${RAW_PORTAL}". Expected one of: user, client, admin`
   );
 }
-
+ 
 /**
  * Resolve baseUrl for GitHub Pages subpath hosting (build-all/user, build-all/client, build-all/admin).
  * - Override explicitly anytime with DOCS_BASE_URL (e.g. "/user/" for custom domain, "/" for root).
@@ -40,7 +40,7 @@ const githubRepoName = process.env.GITHUB_REPOSITORY
 const baseUrl =
   process.env.DOCS_BASE_URL ||
   (githubRepoName ? `/${githubRepoName}/${PORTAL}/` : '/');
-
+ 
 /**
  * @param {string} docsPath
  * @param {string} relDir
@@ -64,7 +64,7 @@ function hasDocs(docsPath, relDir) {
   }
   return false;
 }
-
+ 
 /**
  * Convert a folder slug (e.g. "market-intel") into a matching camelCase sidebar ID ("marketIntelSidebar").
  * @param {string} dirName
@@ -80,7 +80,7 @@ function toSidebarId(dirName) {
     .join('');
   return `${camel || 'section'}Sidebar`;
 }
-
+ 
 /**
  * Auto-discover top-level navbar items from a portal's docs folder using `_category_.json` labels & positions.
  * Keeps up to `maxDirect` items directly in the navbar and groups overflow under a clean "More" dropdown.
@@ -91,13 +91,13 @@ function toSidebarId(dirName) {
 function discoverNavbarItems(docsPath, maxDirect = 6) {
   const absRoot = path.resolve(__dirname, docsPath);
   if (!fs.existsSync(absRoot)) return [];
-
+ 
   /** @type {Array<{sidebarId: string, label: string, position: number, dirName: string}>} */
   const discovered = [];
   for (const entry of fs.readdirSync(absRoot, {withFileTypes: true})) {
     if (!entry.isDirectory() || entry.name.startsWith('.')) continue;
     if (!hasDocs(docsPath, entry.name)) continue;
-
+ 
     let label = entry.name
       .split('-')
       .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
@@ -120,12 +120,12 @@ function discoverNavbarItems(docsPath, maxDirect = 6) {
       dirName: entry.name,
     });
   }
-
+ 
   discovered.sort((a, b) => a.position - b.position || a.dirName.localeCompare(b.dirName));
-
+ 
   const direct = discovered.slice(0, maxDirect);
   const overflow = discovered.slice(maxDirect);
-
+ 
   /** @type {import('@docusaurus/theme-common').NavbarItem[]} */
   const navItems = direct.map(({sidebarId, label}) => ({
     type: /** @type {const} */ ('docSidebar'),
@@ -133,7 +133,7 @@ function discoverNavbarItems(docsPath, maxDirect = 6) {
     position: /** @type {const} */ ('left'),
     label,
   }));
-
+ 
   if (overflow.length > 0) {
     navItems.push({
       type: /** @type {const} */ ('dropdown'),
@@ -148,7 +148,7 @@ function discoverNavbarItems(docsPath, maxDirect = 6) {
   }
   return navItems;
 }
-
+ 
 /**
  * @typedef {{type: 'docSidebar', sidebarId: string, position: 'left', label: string}} SidebarNavItem
  * @param {string} docsPath
@@ -168,7 +168,7 @@ function docSidebarItem(docsPath, relDir, sidebarId, label) {
     label,
   };
 }
-
+ 
 /**
  * @template T
  * @param {Array<T | null>} items
@@ -177,11 +177,11 @@ function docSidebarItem(docsPath, relDir, sidebarId, label) {
 function nonNull(items) {
   return /** @type {T[]} */ (items.filter((item) => item !== null));
 }
-
+ 
 const PUBLIC_DOCS_PATH = 'docs/govcon360-system-documentation/user-guide';
 const CLIENT_DOCS_PATH = 'docs/client-documentation/user-guide';
 const ADMIN_DOCS_PATH = 'docs/admin-documentation';
-
+ 
 /**
  * @typedef {{
  *   title: string,
@@ -216,7 +216,7 @@ const PORTAL_CONFIGS = {
       },
     ],
   },
-
+ 
   client: {
     title: 'GovCon360 Client Portal Docs',
     tagline: 'Client Portal User Guides and Workflows',
@@ -233,62 +233,59 @@ const PORTAL_CONFIGS = {
       },
     ],
   },
-
+ 
   admin: {
     title: 'GovCon360 Admin & Developer Docs',
     tagline: 'Internal Admin Guide, APIs, and System Architecture',
     url: 'https://admin-docs.govcon360.com',
     docsPath: ADMIN_DOCS_PATH,
     navbarTitle: 'GovCon360 Admin Docs',
-    navbarItems: nonNull([
-      docSidebarItem(ADMIN_DOCS_PATH, 'admin-user-guide', 'adminGuideSidebar', 'Admin Guide'),
-      docSidebarItem(ADMIN_DOCS_PATH, 'developer-docs/apis', 'apisSidebar', 'APIs'),
-      docSidebarItem(ADMIN_DOCS_PATH, 'developer-docs/technical', 'technicalSidebar', 'Technical'),
-    ]),
+    navbarItems: [
+      ...nonNull([
+        docSidebarItem(ADMIN_DOCS_PATH, 'admin-user-guide', 'adminGuideSidebar', 'Admin Guide'),
+        docSidebarItem(ADMIN_DOCS_PATH, 'developer-docs/apis', 'apisSidebar', 'APIs'),
+        docSidebarItem(ADMIN_DOCS_PATH, 'developer-docs/technical', 'technicalSidebar', 'Technical'),
+      ]),
+    ],
     footerLinks: [
       {
         title: 'Admin Documentation',
         items: [
-          {label: 'Admin User Guide', to: '/'},
+          {label: 'Admin User Guide', to: '/admin-user-guide/'},
         ],
       },
       {
         title: 'Developer Documentation',
         items: [
-          {label: 'Admin Liferay API', to: '/developer-docs/apis/admin-api/liferay-api/'},
-          {label: 'Admin Spring Boot API', to: '/developer-docs/apis/admin-api/springboot-api/'},
-          {label: 'Client Liferay API', to: '/developer-docs/apis/client-api/liferay-api/'},
+          {label: 'Liferay API', to: '/developer-docs/apis/liferay-api/'},
+          {label: 'Spring Boot API', to: '/developer-docs/apis/springboot-api/'},
           {label: 'Architecture Overview', to: '/developer-docs/technical/architecture-overview'},
         ],
       },
     ],
   },
 };
-
+ 
 const active = PORTAL_CONFIGS[PORTAL];
-
+ 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
   title: active.title,
   tagline: active.tagline,
   favicon: 'img/blue-growth-finance-badge-circular.png',
-
-  stylesheets: [
-    'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@800&display=swap',
-  ],
-
+ 
   future: {
     v4: true,
   },
-
+ 
   url: active.url,
   baseUrl,
-
+ 
   organizationName: 'nirvanalogic',
   projectName: `govcon360-docs-${PORTAL}`,
-
+ 
   onBrokenLinks: 'warn',
-
+ 
   // Render ```mermaid code blocks as diagrams
   markdown: {
     mermaid: true,
@@ -297,12 +294,12 @@ const config = {
     },
   },
   themes: ['@docusaurus/theme-mermaid'],
-
+ 
   i18n: {
     defaultLocale: 'en',
     locales: ['en'],
   },
-
+ 
   presets: [
     [
       'classic',
@@ -321,14 +318,13 @@ const config = {
       }),
     ],
   ],
-
+ 
   themeConfig:
     /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
     ({
       image: 'img/docusaurus-social-card.jpg',
       colorMode: {
-        defaultMode: 'light',
-        respectPrefersColorScheme: false,
+        respectPrefersColorScheme: true,
         disableSwitch: true,
       },
       navbar: {
@@ -350,5 +346,5 @@ const config = {
       },
     }),
 };
-
+ 
 export default config;
