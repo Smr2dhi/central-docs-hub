@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@800&display=swap');
+@import url('[https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@800&display=swap](https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@800&display=swap)');
 
 /**
  * Any CSS included here will be global. The classic template
@@ -215,14 +215,6 @@
   background: #3c6de5;
 }
 
-.navbar__items--right {
-  position: absolute;
-  left: 190px;
-  top: 72px;
-  height: 40px;
-  margin-left: 0;
-}
-
 .navbar-login {
   height: 42px;
   min-width: 100px;
@@ -265,9 +257,6 @@
   display: inline-flex;
   align-items: center;
   font-weight: 500;
-}
-
-.navbar__link {
   transition: color 0.2s ease;
 }
 
@@ -279,8 +268,8 @@
   text-decoration: none;
 }
 
-/* Underline at the bottom edge of the header (as before). It grows from the centre
-   on hover / when a tab is active. (a.navbar__item only, so the "More" caret keeps working) */
+/* Underline at the bottom edge of the header. Grows from the centre on hover / active.
+   (a.navbar__item only, so the "More" caret keeps working) */
 a.navbar__item.navbar__link::after {
   content: "";
   position: absolute;
