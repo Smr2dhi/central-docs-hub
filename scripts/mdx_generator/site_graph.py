@@ -2081,6 +2081,4 @@ def build_site_graph_from_navigation(
             filtered[idx_slot] = d
 
     return filtered, route_to_rel_path
-```[cite: 8]
 
-Isko `scripts/mdx_generator/site_graph.py` mein commit karke pehle **`start_from: generate` + `mock_ai: true`** chala lo, phir teeno builds green hote hi **`mock_ai: false`** pe final deploy kar dena.
