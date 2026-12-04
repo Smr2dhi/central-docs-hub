@@ -200,8 +200,13 @@ const PORTAL_CONFIGS = {
     tagline: 'GovCon360 Public Portal User Guides',
     url: 'https://docs.govcon360.com',
     docsPath: PUBLIC_DOCS_PATH,
-    navbarTitle: 'GovCon360 Docs',
-    navbarItems: discoverNavbarItems(PUBLIC_DOCS_PATH, 7),
+    navbarTitle: 'GovCon360',
+    navbarItems: [
+      ...discoverNavbarItems(PUBLIC_DOCS_PATH, 4).map((item) => ({
+        ...item,
+        position: /** @type {const} */ ('left'),
+      })),
+    ],
     footerLinks: [
       {
         title: 'GovCon360 Documentation',
@@ -266,7 +271,7 @@ const active = PORTAL_CONFIGS[PORTAL];
 const config = {
   title: active.title,
   tagline: active.tagline,
-  favicon: 'img/favicon.ico',
+  favicon: 'img/blue-growth-finance-badge-circular.png',
 
   future: {
     v4: true,
@@ -318,13 +323,15 @@ const config = {
     ({
       image: 'img/docusaurus-social-card.jpg',
       colorMode: {
-        respectPrefersColorScheme: true,
+        defaultMode: 'light',
+        respectPrefersColorScheme: false,
+        disableSwitch: true,
       },
       navbar: {
         title: active.navbarTitle,
         logo: {
           alt: `${active.navbarTitle} Logo`,
-          src: 'img/logo.svg',
+          src: 'img/blue-growth-finance-badge-circular.png',
         },
         items: active.navbarItems,
       },
