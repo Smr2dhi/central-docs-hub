@@ -164,6 +164,6 @@ const activeSections =
     : discoverPortalSections();
 
 /** @type {import('@docusaurus/plugin-content-docs').SidebarsConfig} */
-const sidebars = buildSectionSidebars(activeSections, PORTAL !== 'admin');
+const sidebars = buildSectionSidebars(activeSections, false);
 
 export default sidebars;
