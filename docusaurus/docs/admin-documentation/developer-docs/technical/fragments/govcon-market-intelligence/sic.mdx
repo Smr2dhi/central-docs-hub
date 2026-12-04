@@ -1,0 +1,67 @@
+---
+id: "sic"
+title: "SIC"
+sidebar_position: 57
+description: "Internal engineering documentation detailing the SIC fragment within the govcon-market-intelligence collection."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Architectural Overview & Fragment Deployment
+
+The **SIC** fragment (`fragments/govcon-market-intelligence/sic`) is a client-side component designed for the `govcon-market-intelligence` collection. It provides UI controls and DOM interactions to manage Standard Industrial Classification (SIC) search criteria selections.
+
+```mermaid
+flowchart TD
+    subgraph SIC["SIC Fragment (govcon-market-intelligence)"]
+        HTML["index.html"]
+        JS["index.js"]
+        CSS["index.css"]
+        Config["configuration.json"]
+        Descriptor["fragment.json"]
+        
+        Descriptor --> HTML
+        HTML --> JS
+        HTML --> CSS
+        Config --> HTML
+    end
+    
+    User["User Interaction"] --> JS
+    JS --> DOM["DOM Elements (.sic-btn-toggel)"]
+```
+
+### Folder Files & Roles
+
+| File Name | Role / Description |
+| :--- | :--- |
+| `configuration.json` | Fragment configuration definition and customizable options. |
+| `fragment.json` | Liferay/Platform fragment metadata descriptor. |
+| `index.css` | Stylesheet specific to the SIC fragment layout and components. |
+| `index.html` | HTML template markup for the fragment view. |
+| `index.js` | Client-side script handling DOM manipulation and search criteria selection logic. |
+
+---
+
+## Component Architecture
+
+| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `sic` (`index.js`) | None (Vanilla JS / jQuery context) | DOM text states via jQuery selectors | None | Toggles and updates search criteria button text based on user interaction. |
+
+---
+
+## Functionality & Execution Workflows
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `fragments/govcon-market-intelligence/sic/index.js` | `selectSearchCriteria` | `criteria` | Unspecified (Void / DOM update) | `$("").text`, `$` | Updates the toggle button display text with the selected search criteria. |
+
+---
+
+## API Integration, Routing & State Flow
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `selectSearchCriteria` | N/A (Client DOM) | Local DOM manipulation | Updates local element text via jQuery selector `$(".sic-btn-toggel")` without direct network calls. |

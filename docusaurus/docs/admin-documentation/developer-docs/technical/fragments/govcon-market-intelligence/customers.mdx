@@ -1,0 +1,74 @@
+---
+id: "customers"
+title: "Customers"
+sidebar_position: 25
+description: "Documentation for Customers."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Module Architecture & Deployment
+
+The `customers` fragment belongs to the `govcon-market-intelligence` collection, located at `fragments/govcon-market-intelligence/customers`. It functions as a self-contained UI fragment utilizing vanilla JavaScript, HTML, and CSS structured around a dynamic data table integration.
+
+```mermaid
+flowchart TD
+    subgraph Fragment["govcon-market-intelligence / customers"]
+        IndexJS["index.js (Logic & State)"]
+        IndexHTML["index.html (Markup & Table)"]
+        IndexCSS["index.css (Styles)"]
+        ConfigJSON["configuration.json"]
+        FragmentJSON["fragment.json"]
+    end
+
+    subgraph API["External API"]
+        Endpoint["apiUrl (GET /accounts)"]
+    end
+
+    IndexJS -->|"fetchAccounts()"| Endpoint
+    IndexJS -->|"populateDataTable()"| IndexHTML
+    ConfigJSON -->|"defines runtime metadata"| FragmentJSON
+```
+
+### Fragment File Inventory & Roles
+
+| File Path | Role & Description |
+| :--- | :--- |
+| `fragments/govcon-market-intelligence/customers/index.js` | Core execution logic handling data retrieval, asynchronous fetching, and DataTable initialization. |
+| `fragments/govcon-market-intelligence/customers/index.html` | Markup skeleton containing the target container and `#customerTable` node. |
+| `fragments/govcon-market-intelligence/customers/index.css` | Component-scoped styles for layout and rendered links. |
+| `fragments/govcon-market-intelligence/customers/configuration.json` | Configuration schema definitions for fragment parameters and options. |
+| `fragments/govcon-market-intelligence/customers/fragment.json` | Metadata descriptor binding the fragment to the platform registry. |
+
+---
+
+## Component Architecture
+
+The fragment operates as a single modular unit orchestrating DOM manipulation and third-party table rendering without a heavy framework runtime.
+
+| Component / File | Props | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `fragments/govcon-market-intelligence/customers/index.js` | None (Runtime parameters via configuration) | Local execution scope state for account data | None (jQuery DataTables plugin DOM nodes) | Fetches account records via `fetch`, transforms JSON payload, and initializes data tables. |
+| `fragments/govcon-market-intelligence/customers/index.html` | N/A | Static markup | `#customerTable` element | Provides structural container for UI rendering. |
+
+---
+
+## Functionality & Execution Workflows
+
+The following table details the internal methods defined within `index.js`, tracing their parameters, return types, call hierarchies, and execution flows.
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `fragments/govcon-market-intelligence/customers/index.js` | `fetchAccounts` | None | `Promise<void>` / JSON response handling | `fetch(apiUrl)`, `.then()`, `.catch()` | Initiates an asynchronous HTTP GET request against `apiUrl` to retrieve customer account records. |
+| `fragments/govcon-market-intelligence/customers/index.js` | `populateDataTable` | `accounts` (Array) | Initialized DataTable instance | `$('#customerTable').DataTable`, `$` | Binds raw account array data to the `#customerTable` DOM element, destroying existing instances and re-rendering columns. |
+| `fragments/govcon-market-intelligence/customers/index.js` | `render` | `data`, `type`, `row` | `string` (HTML anchor or fallback dash) | Return statements evaluating website formatting | Column rendering utility that outputs an HTML hyperlink anchor or `'-'` if data is missing. |
+
+---
+
+## API Integration, Routing & State Flow
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `fetchAccounts` | `GET` | `apiUrl` | Requests account payload via `fetch()`. Implements `.catch()` error handling for network or parsing failures. |

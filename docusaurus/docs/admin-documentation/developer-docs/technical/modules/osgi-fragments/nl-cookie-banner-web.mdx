@@ -1,0 +1,53 @@
+---
+id: "nl-cookie-banner-web"
+title: "nl-cookie-banner-web"
+sidebar_position: 2
+description: "Documentation for nl-cookie-banner-web."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Module Architecture & Dependencies
+
+`nl-cookie-banner-web` is an OSGi fragment module located at `modules/osgi-fragments/nl-cookie-banner-web` that provides localization properties and localized resource bundle loading capabilities to extend web-tier runtime behavior.
+
+```mermaid
+flowchart TD
+    subgraph OSGiFragments["OSGi Fragments Layer"]
+        CBW["nl-cookie-banner-web"]
+        RBL["CookieWebResourceBundleLoader.java"]
+        PROP["Language.properties"]
+    end
+
+    subgraph Runtime["Runtime Container"]
+        TRBL["Target ResourceBundleLoader"]
+    end
+
+    CBW --> RBL
+    CBW --> PROP
+    RBL -.->|"implements / delegates to"| TRBL
+    RBL -->|"loads"| PROP
+```
+
+### Analysis Summary
+
+| Metric | Count |
+| :--- | :--- |
+| Custom Class Count | 1 |
+| Generated Class Count | 0 |
+
+## Class & Method Reference
+
+| Class | Package / Annotations | Relationships (Extends / Implements / Injected Dependencies) | Method | Input Parameters | Return Type | Description & Dependencies |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `CookieWebResourceBundleLoader` | `nl.cookie.banner.web`<br />`@Component` | **Implements:** `ResourceBundleLoader`<br />**Injected Dependencies:** `ResourceBundleLoader _targetResourceBundleLoader` | `loadResourceBundle` | `Locale locale` | `ResourceBundle` | Loads localized resource bundles for the cookie banner component by delegating to the target resource bundle loader with the provided locale. |
+
+## Module Configurations & Embedded Frontend
+
+The module contains configuration and property resources for managing localized UI string keys.
+
+| File Path | File Type | Environment | Keys / Configuration Entries |
+| :--- | :--- | :--- | :--- |
+| `modules/osgi-fragments/nl-cookie-banner-web/src/main/resources/content/Language.properties` | `PROPERTIES` | `COMMON` | `accept-all`, `confirm`, `cookies-title[CONSENT_TYPE_FUNCTIONAL]`, `cookies-title[CONSENT_TYPE_NECESSARY]`, `cookies-title[CONSENT_TYPE_PERFORMANCE]`, `cookies-title[CONSENT_TYPE_PERSONALIZATION]`, `customize`, `decline-all`, `reject-all`, `save-preferences` |

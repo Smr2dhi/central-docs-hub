@@ -1,0 +1,45 @@
+---
+id: "get-api-award-v1-by-contract-number-and-award-id"
+title: "GET /api/award/v1/by-contract-number-and-award-id"
+sidebar_position: 11
+description: "Fetch full award details for a specific contract number and award id."
+---
+
+Back to [Method Overview](./get-overview.mdx) | [API Overview](../../award-apis-overview.mdx)
+
+## Endpoints
+
+### GET `/api/award/v1/by-contract-number-and-award-id`
+
+Fetch full award details for a specific contract number and award id.
+
+| Property | Value |
+| :--- | :--- |
+| **Authentication** | Required |
+| **Base Path** | `https://nl-govcon-agency-api-qa-internal.nlproducts.net` |
+
+#### Parameters
+
+| Name | Location | Type | Required | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `contract-number` | query | string | Yes | Contract Number |
+| `award-id` | query | string | Yes | Award Id |
+
+#### Response Example
+
+```json
+{
+  "status": "success",
+  "data": {
+    "contractNumber": "GS00F000AA",
+    "awardId": "AWARD12345",
+    "agency": "Example Agency",
+    "amount": 1500000.00
+  }
+}
+```
+
+#### Error Codes
+
+- `400`: Missing or invalid PIID
+- `500`: Server error

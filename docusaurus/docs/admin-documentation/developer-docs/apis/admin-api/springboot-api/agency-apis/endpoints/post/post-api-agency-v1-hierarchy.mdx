@@ -1,0 +1,45 @@
+---
+id: "post-api-agency-v1-hierarchy"
+title: "POST /api/agency/v1/hierarchy"
+sidebar_position: 5
+description: "Get agency hierarchy with ancestors and immediate children."
+---
+
+Back to [Method Overview](./post-overview.mdx) | [API Overview](../../agency-apis-overview.mdx)
+
+## Endpoints
+
+### `POST /api/agency/v1/hierarchy`
+
+Returns agency details along with its ancestors and immediate children for the given agency code.
+
+- **Base URL:** `https://nl-govcon-agency-api-qa-internal.nlproducts.net`
+- **API Group:** Agency APIs
+- **Authentication:** Required (`auth_required: true`)
+
+#### Parameters
+
+| Name | Location | Type | Required | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `org_key` | `query` | `integer(int64)` | Yes | Agency `org_key` |
+
+#### Request Body
+
+This endpoint does not require a request body. Parameters are passed via the query string.
+
+#### Response
+
+- **Schema:** `DataList`
+
+```json
+{
+  "data": []
+}
+```
+
+#### Error Codes
+
+| Status Code | Description |
+| :--- | :--- |
+| `404` | Agency not found |
+| `500` | Internal server error |

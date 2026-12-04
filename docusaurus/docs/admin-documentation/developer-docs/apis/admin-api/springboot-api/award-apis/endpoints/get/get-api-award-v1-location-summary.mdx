@@ -1,0 +1,60 @@
+---
+id: "get-api-award-v1-location-summary"
+title: "GET /api/award/v1/location-summary"
+sidebar_position: 8
+description: "Get location summary for a recipient using the GET /api/award/v1/location-summary endpoint."
+---
+
+Back to [Method Overview](./get-overview.mdx) | [API Overview](../../award-apis-overview.mdx)
+
+## `GET /api/award/v1/location-summary`
+
+Get location summary for a recipient.
+
+### Endpoint Details
+
+| Property | Value |
+| :--- | :--- |
+| **HTTP Method** | `GET` |
+| **Path** | `/api/award/v1/location-summary` |
+| **Base URL** | `https://nl-govcon-agency-api-qa-internal.nlproducts.net` |
+| **API Group** | Award APIs |
+| **Authentication** | Required |
+
+### Parameters
+
+| Name | Location | Type | Required | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `uei` | `query` | `string` | Yes | Recipient UEI |
+| `page` | `query` | `integer(int32)` | No | Page number for pagination |
+| `limit` | `query` | `integer(int32)` | No | Maximum number of results per page |
+
+### Request Example
+
+```bash
+curl -X GET "https://nl-govcon-agency-api-qa-internal.nlproducts.net/api/award/v1/location-summary?uei=EXAMPLEUEI123&page=1&limit=10" \
+  -H "Authorization: Bearer <token>"
+```
+
+### Response
+
+- **Schema**: `DataList`
+
+```json
+{
+  "data": [],
+  "total": 0,
+  "page": 1,
+  "limit": 10
+}
+```
+
+### Error Codes
+
+| Status Code | Description |
+| :--- | :--- |
+| `400` | Bad Request — Invalid or missing required query parameters (e.g., `uei`). |
+| `401` | Unauthorized — Authentication credentials are missing or invalid. |
+| `403` | Forbidden — Authenticated user does not have permission to access this resource. |
+| `404` | Not Found — No location summary found for the specified recipient. |
+| `500` | Internal Server Error — An unexpected error occurred on the server. |

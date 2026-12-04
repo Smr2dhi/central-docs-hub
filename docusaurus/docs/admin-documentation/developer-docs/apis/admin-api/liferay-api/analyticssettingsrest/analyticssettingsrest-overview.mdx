@@ -1,0 +1,55 @@
+---
+id: "analyticssettingsrest-overview"
+title: "AnalyticsSettingsRest Overview"
+sidebar_position: 1
+description: "Overview of the AnalyticsSettingsRest API module for managing analytics channels, contacts, data sources, fields, and recommendation configurations."
+---
+
+| Property | Value |
+| :--- | :--- |
+| Deployed as | `Global REST API - OpenAPI` (`3.0.1`) |
+| Endpoints | `24` (`GET`: 13, `PATCH`: 5, `POST`: 3, `PUT`: 2, `DELETE`: 1) |
+| Base path | `https://platform.nlproducts.net/o` |
+
+## Architecture
+
+```mermaid
+flowchart TD
+    Caller["Client / Caller"] -->|HTTPS Request| Gateway["API Gateway & Auth"]
+    Gateway -->|authenticates| Controller["AnalyticsSettingsRest"]
+    Controller -->|processes| Service["Global REST API - OpenAPI"]
+    Service -->|reads / writes| DB[("Analytics Settings Store")]
+    DB -->|returns data| Service
+    Service -->|JSON Response| Caller
+```
+
+## Configuration
+
+- **Base URL**: `https://platform.nlproducts.net/o`
+- **Authentication**: Required (`auth_required: true`). Include valid authentication credentials in the request headers.
+- **API Group**: `AnalyticsSettingsRest` (`v1.0`)
+
+## Data
+
+The `AnalyticsSettingsRest` module references the following schemas:
+
+- `AnalyticsSettingsRest.v1.0.PageChannel`
+- `AnalyticsSettingsRest.v1.0.Channel`
+- `AnalyticsSettingsRest.v1.0.PageCommerceChannel`
+- `AnalyticsSettingsRest.v1.0.PageContactAccountGroup`
+- `AnalyticsSettingsRest.v1.0.ContactConfiguration`
+- `AnalyticsSettingsRest.v1.0.PageContactOrganization`
+- `AnalyticsSettingsRest.v1.0.PageContactUserGroup`
+- `AnalyticsSettingsRest.v1.0.DataSourceToken`
+- `AnalyticsSettingsRest.v1.0.PageField`
+- `AnalyticsSettingsRest.v1.0.FieldSummary`
+- `AnalyticsSettingsRest.v1.0.RecommendationConfiguration`
+- `AnalyticsSettingsRest.v1.0.PageSite`
+- `array`
+
+## Endpoint Overviews
+
+Explore the available endpoints by HTTP method:
+
+- [GET Overview](./endpoints/get/get-overview.mdx)
+- [POST Overview](./endpoints/post/post-overview.mdx)

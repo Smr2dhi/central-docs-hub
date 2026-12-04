@@ -1,0 +1,43 @@
+---
+id: "get-api-master-v1-solicitation-number"
+title: "GET /api/master/v1/solicitation-number"
+sidebar_position: 3
+description: "Retrieve the master list of solicitation numbers with optional keyword filtering."
+---
+
+Back to [Method Overview](./get-overview.mdx) | [API Overview](../../master-apis-overview.mdx)
+
+## `GET /api/master/v1/solicitation-number`
+
+Retrieves the list of solicitation numbers. Supports optional keyword-based searching using the specified search option (`EXACT`, `STARTS_WITH`, `ENDS_WITH`, or `CONTAINS`). If no keyword is provided, all solicitation numbers are returned.
+
+### Authentication
+
+Authentication is required (`auth_required: true`).
+
+### Parameters
+
+| Name | Location | Type | Required | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `keyword` | `query` | `string` | No | Optional keyword to filter solicitation numbers. |
+| `search_option` | `query` | `string` | No | Search matching mode (`EXACT`, `STARTS_WITH`, `ENDS_WITH`, or `CONTAINS`). |
+
+### Request Body
+
+None.
+
+### Response
+
+Returns a `Wrapper` schema payload containing the matching solicitation numbers.
+
+```json
+{
+  "data": []
+}
+```
+
+### Error Codes
+
+| Status Code | Description |
+| :--- | :--- |
+| `500` | Internal server error |

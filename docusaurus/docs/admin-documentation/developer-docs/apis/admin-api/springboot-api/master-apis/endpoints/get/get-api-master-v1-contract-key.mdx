@@ -1,0 +1,50 @@
+---
+id: "get-api-master-v1-contract-key"
+title: "GET /api/master/v1/contract-key"
+sidebar_position: 13
+description: "Retrieves the list of contract key."
+---
+
+Back to [Method Overview](./get-overview.mdx) | [API Overview](../../master-apis-overview.mdx)
+
+| Property | Value |
+| :--- | :--- |
+| Deployed as | GovCon API |
+| Endpoints | 1 |
+| Base path | `https://nl-govcon-agency-api-qa-internal.nlproducts.net` |
+
+## Endpoints
+
+### GET `/api/master/v1/contract-key`
+
+Retrieve Contract key master list
+
+Retrieves the list of contract key. Supports optional keyword-based searching using the specified search option (`EXACT`, `STARTS_WITH`, `ENDS_WITH`, or `CONTAINS`). If no keyword is provided, all contract key are returned.
+
+#### Parameters
+
+| Name | Location | Type | Required | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `keyword` | query | string | No | Search keyword string. |
+| `search_option` | query | string | No | Search matching mode (`EXACT`, `STARTS_WITH`, `ENDS_WITH`, `CONTAINS`). |
+
+#### Response
+
+```json
+{
+  "status": "SUCCESS",
+  "data": [
+    {
+      "contractKeyId": "string",
+      "contractKeyName": "string"
+    }
+  ],
+  "error": null
+}
+```
+
+#### Error Codes
+
+| Status | Description |
+| :--- | :--- |
+| `500` | Internal server error |

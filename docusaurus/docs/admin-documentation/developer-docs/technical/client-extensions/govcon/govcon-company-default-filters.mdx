@@ -1,0 +1,176 @@
+---
+id: "govcon-company-default-filters"
+title: "govcon-company-default-filters"
+sidebar_position: 8
+description: "Documentation for govcon-company-default-filters."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Architectural Overview
+
+`govcon-company-default-filters` is a React-based custom element client extension within the GovCon platform domain. It packages configuration default settings, administrative preferences, address region select inputs, NAICS/PSC code lookups, and federal/non-federal certification mappings. The module mounts via a custom web component runtime (`src/index.tsx`) and interacts with Liferay headless services and GovCon client REST endpoints.
+
+```mermaid
+flowchart TD
+  subgraph ClientExtension["govcon-company-default-filters (Client Extension)"]
+    Index["src/index.tsx\n(Custom Element / Root)"] --> App["src/App.tsx"]
+    Index --> CDF["src/elements/company-default-filters/CompanyDefaultFilters.tsx"]
+    
+    subgraph Components["UI Components & Selectors"]
+      CDF --> AR["AddressRegionSelect2.tsx"]
+      CDF --> CL["CodeLookupSelect2.tsx"]
+      CDF --> MS["MasterSelect2.tsx"]
+      CDF --> NS["NaicsSelection.tsx"]
+      CDF --> PS["PscSelection.tsx"]
+      CDF --> LTS["LeadTypeSelect2.tsx"]
+      CDF --> S2F["Select2Field.tsx"]
+      CDF --> GT["GovconToast.tsx"]
+    end
+
+    subgraph API["API & Utilities"]
+      AR --> Api["companyApi.ts"]
+      CL --> Api
+      MS --> Api
+      NS --> Api
+      PS --> Api
+      CDF --> Api
+      CDF --> Loader["apiLoader.ts"]
+    end
+  end
+
+  subgraph Liferay["Liferay Platform & Headless APIs"]
+    Api --> HeadlessAddress["/o/headless-admin-address/v1.0/countries"]
+    Api --> HeadlessUser["/o/headless-admin-user/v1.0/my-user-account"]
+    Api --> GovconRest["/o/govcon-client-rest/v1.0/client/..."]
+  end
+
+  ClientExtension --> Liferay
+```
+
+### Module Architecture & Deployment
+
+| Attribute | Value |
+| --- | --- |
+| Extension Path | `client-extensions/govcon/govcon-company-default-filters` |
+| Extension Name | `govcon-company-default-filters` |
+| Category | `client-extensions-detail` |
+| Root Evidence | `client-extension.yaml`, `package.json` |
+| File Count | 18 |
+| Component Count | 9 |
+| API Integrations | 1 |
+| Build Tooling & External Dependencies | `@vitejs/plugin-react`, `path`, `react`, `react-dom`, `url`, `vite` |
+
+### Configuration Details
+
+| Key | Name | Type | Friendly URL Mapping | HTML Element Name | Use ESM |
+| --- | --- | --- | --- | --- | --- |
+| `company-default-filters` | Company Default Filters | `customElement` | `company-default-filters` | `company-default-filters` | `true` |
+
+---
+
+## Component Architecture
+
+| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+| --- | --- | --- | --- | --- |
+| `App` | `{children}` | None | None | Root React wrapper returning children. |
+| `AddressRegionSelect2` | `id`, `value`, `selectedLabel`, `placeholder`, `countryId`, `onChange`, `disabled`, `excludedIds` | `useEffect`, `useRef` | None | Select2 wrapper for address regions based on country ID. |
+| `CodeLookupSelect2` | `id`, `kind`, `value`, `selectedLabel`, `placeholder`, `onChange` | `useEffect`, `useRef` | None | Select2 dropdown for code lookups (NAICS/PSC). |
+| `Section` | `number`, `title`, `description`, `children`, `id`, `infoTooltip`, `italicDescription` | `useState` (`tooltipHovered`, `tooltipFocused`) | None | Form section container with optional descriptions and tooltips. |
+| `CodeTable` | `title`, `rows`, `onRemove`, `onToggleVisibility`, `onAdd` | None | None | Table display for code lists with action handlers. |
+| `CustomCheckbox` | `id`, `label`, `checked`, `onChange` | None | None | Single checkbox element with label. |
+| `RangeCheckboxGroup` | `id`, `label`, `options`, `values`, `onChange` | Derived: `normalizedValues`, `selected`, `allSelected` | `CustomCheckbox` | Group of checkboxes representing range options. |
+| `LocationGroup` | `title`, `addLabel`, `helper`, `rows`, `onChange`, `onAdd`, `onRemove`, `max`, `countryId` | None | `AddressRegionSelect2` | Manages a collection of location select rows. |
+| `CompanyDefaultFilters` | None | `useState` (lead types, options, certifications, loading/error states) | `CodeTable`, `GovconToast`, `LeadTypeSelect2`, `LocationGroup`, `MasterSelect2`, `NaicsSelection`, `PscSelection`, `RangeCheckboxGroup`, `Section`, `Select2Field` | Main stateful container and form handler for company default settings. |
+| `GovconToast` | `message`, `type`, `onClose`, `duration` | `useState` (`visible`) | None | Portal-based toast notifications for success/error alerts. |
+| `LeadTypeSelect2` | `id`, `value`, `options`, `onChange`, `disabled` | None | None | Select2 field specifically for lead types. |
+| `MasterSelect2` | `value`, `selectedLabel`, `onChange`, `placeholder`, `resource`, `initialOptions`, `id`, `excludedIds` | `useEffect`, `useRef` | None | Generic Select2 field fetching options from master endpoints. |
+| `NaicsTreeNode` | `node`, `depth`, `selectedCodes`, `onToggle`, `onExpand`, `expanded`, `lockedCodes` | `useEffect`, `useRef` | `NaicsTreeNode` | Recursive tree node renderer for NAICS code selection. |
+| `NaicsSelection` | `initialSelected`, `lockedCodes`, `onCancel`, `onAdd`, `breadcrumbParent` | `useState` (options, selected, searchInput, search, loading, error, expanded) | `NaicsTreeNode` | NAICS hierarchical selection modal/component. |
+| `PscTreeNode` | `node`, `depth`, `selectedCodes`, `onToggle`, `onExpand`, `expanded` | `useEffect`, `useRef`, `useMemo` | `PscTreeNode` | Recursive tree node renderer for Product/Service Code (PSC) selection. |
+| `PscSelection` | `initialSelected`, `onCancel`, `onAdd` | `useState` (options, selected, searchInput, search, loading, error, expanded) | `PscTreeNode` | PSC hierarchical selection modal/component. |
+| `Select2Field` | `id`, `value`, `options`, `placeholder`, `onChange`, `disabled` | `useEffect`, `useRef` | None | Standard Select2 dropdown wrapper component. |
+
+---
+
+## Functionality & Execution Workflows
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| --- | --- | --- | --- | --- | --- |
+| `src/App.tsx` | `App` | `{children}: { children: ReactNode }` | `ReactNode` | returns `children` | Base application wrapper. |
+| `src/elements/company-default-filters/AddressRegionSelect2.tsx` | `AddressRegionSelect2` | `Props` | `JSX.Element` | `useRef`, `useEffect`, `excludedIds.join` | Initializes Select2 control for address regions. |
+| `src/elements/company-default-filters/CodeLookupSelect2.tsx` | `CodeLookupSelect2` | `Props` | `JSX.Element` | `useRef`, `useEffect` | Initializes Select2 control for code lookups. |
+| `src/elements/company-default-filters/CompanyDefaultFilters.tsx` | `otherSelectedValues` | `rows`, `row` | `{ id: number; value: string }[]` | `rows.filter`, `map` | Filters out current row from selected items. |
+| `src/elements/company-default-filters/CompanyDefaultFilters.tsx` | `availableCertificationOptions` | `options`, `rows`, `row` | `SelectOption[]` | `otherSelectedValues`, `options.filter` | Determines available certification options excluding already selected items. |
+| `src/elements/company-default-filters/CompanyDefaultFilters.tsx` | `parseCertificationRows` | `value: unknown` | `CertificationRow[]` | `JSON.parse`, `source.split`, `map`, `filter` | Parses certification rows from storage/JSON format. |
+| `src/elements/company-default-filters/CompanyDefaultFilters.tsx` | `parseCertificationKeywords` | `value: unknown` | `{ federal: CertificationRow[]; nonFederal: CertificationRow[] }` | `Array.isArray`, `raw.forEach` | Parses federal and non-federal certification keywords. |
+| `src/elements/company-default-filters/CompanyDefaultFilters.tsx` | `toCertificationKeywords` | `federal`, `nonFederal` | `string[]` | `federal.filter`, `map` | Serializes certification rows into keyword arrays. |
+| `src/elements/company-default-filters/CompanyDefaultFilters.tsx` | `moveItem` | `items: T[]`, `fromIndex: number`, `toIndex: number` | `T[]` | `next.splice` | Reorders items in an array. |
+| `src/elements/company-default-filters/CompanyDefaultFilters.tsx` | `startRowDrag` | `event: React.DragEvent<HTMLElement>`, `index: number` | `void` | `event.dataTransfer.setData`, `String` | Sets drag data for row reordering. |
+| `src/elements/company-default-filters/CompanyDefaultFilters.tsx` | `getDraggedIndex` | `event: React.DragEvent<HTMLElement>` | `number` | `Number.parseInt`, `event.dataTransfer.getData` | Retrieves dragged item index from drag event. |
+| `src/elements/company-default-filters/GovconToast.tsx` | `GovconToast` | `Props` | `ReactPortal \| null` | `Boolean`, `useEffect`, `createPortal` | Renders portal-based toast alerts. |
+| `src/elements/company-default-filters/LeadTypeSelect2.tsx` | `LeadTypeSelect2` | `Props` | `JSX.Element` | `options.map` | Renders lead type Select2 dropdown. |
+| `src/elements/company-default-filters/MasterSelect2.tsx` | `MasterSelect2` | `Props` | `JSX.Element` | `useRef`, `useEffect`, `excludedIds.join` | Renders master data-driven Select2 field. |
+| `src/elements/company-default-filters/NaicsSelection.tsx` | `descriptionOf` | `option: SelectOption` | `string` | `String().replace`, `trim` | Extracts clean description from NAICS option title. |
+| `src/elements/company-default-filters/NaicsSelection.tsx` | `makeNode` | `option: SelectOption` | `NaicsNode` | `String().trim`, `descriptionOf` | Constructs NAICS tree node structure. |
+| `src/elements/company-default-filters/NaicsSelection.tsx` | `buildHierarchy` | `options: SelectOption[]` | `NaicsNode[]` | `options.forEach`, `Array.from().sort`, `sortTree` | Builds hierarchical tree structure from flat NAICS options. |
+| `src/elements/company-default-filters/NaicsSelection.tsx` | `attachToSector` | `node: NaicsNode` | `void` | `node.code.slice`, `sectors.get/set`, `push` | Attaches NAICS code node to its sector parent. |
+| `src/elements/company-default-filters/NaicsSelection.tsx` | `sortTree` | `items: NaicsNode[]` | `void` | `items.sort`, `forEach` | Sorts NAICS tree nodes recursively. |
+| `src/elements/company-default-filters/NaicsSelection.tsx` | `getAncestorCodes` | `code: string` | `string[]` | `result.push`, `code.slice` | Computes ancestor codes for NAICS hierarchy. |
+| `src/elements/company-default-filters/NaicsSelection.tsx` | `getHierarchyLevel` | `depth: number` | `number` | `Math.min` | Determines NAICS tree depth level. |
+| `src/elements/company-default-filters/NaicsSelection.tsx` | `getHierarchyLevelClass` | `depth: number` | `string` | `getHierarchyLevel` | Returns CSS class for NAICS hierarchy level. |
+| `src/elements/company-default-filters/NaicsSelection.tsx` | `getHierarchyLevelName` | `depth: number` | `string` | `Math.min` | Returns human-readable name for NAICS level. |
+| `src/elements/company-default-filters/NaicsSelection.tsx` | `getNodeCheckState` | `item: NaicsNode` | `{ checked: boolean; partial: boolean }` | `selectedCodes.has`, `item.children.forEach` | Evaluates checked and indeterminate state for NAICS tree nodes. |
+| `src/elements/company-default-filters/NaicsSelection.tsx` | `collectDescendants` | `child: NaicsNode` | `void` | `descendantNodes.push`, `forEach` | Collects all descendant nodes in NAICS tree. |
+| `src/elements/company-default-filters/PscSelection.tsx` | `valueOf` | `value: unknown` | `string` | `String().trim` | Safely trims and converts value to string. |
+| `src/elements/company-default-filters/PscSelection.tsx` | `filterTree` | `nodes: PscTreeNodeData[]`, `search: string` | `PscTreeNodeData[]` | `search.trim().toLowerCase`, `nodes.map(filterNode)` | Filters PSC tree nodes based on search query. |
+| `src/elements/company-default-filters/PscSelection.tsx` | `filterNode` | `node: PscTreeNodeData` | `PscTreeNodeData \| null` | `valueOf().toLowerCase`, `node.children.map` | Evaluates matching for individual PSC nodes. |
+| `src/elements/company-default-filters/PscSelection.tsx` | `collectLeaves` | `node: PscTreeNodeData`, `output: PscTreeNodeData[]` | `PscTreeNodeData[]` | `node.children.forEach`, `output.push` | Collects leaf nodes from PSC tree. |
+| `src/elements/company-default-filters/PscSelection.tsx` | `normalizeSelected` | `items: [string, string][] \| undefined` | `[string, string][]` | `items.map`, `Array.isArray` | Normalizes selected PSC pairs. |
+| `src/elements/company-default-filters/Select2Field.tsx` | `Select2Field` | `Props` | `JSX.Element` | `useRef`, `useEffect`, `options.map` | Renders standard Select2 wrapper field. |
+| `src/elements/company-default-filters/companyApi.ts` | `parseObjectResponse` | `response: Response` | `Promise<any>` | `response.text`, `JSON.parse` | Parses JSON or text response objects. |
+| `src/elements/company-default-filters/companyApi.ts` | `getObjectApiHeaders` | None | `HeadersInit` | `getCsrfToken` | Generates object API headers with CSRF token. |
+| `src/elements/company-default-filters/companyApi.ts` | `getCompanyDefaultFilter` | `uei: string` | `Promise<any \| null>` | `fetch`, `getObjectApiHeaders`, `parseObjectResponse` | Fetches company default filter configuration for given UEI. |
+| `src/elements/company-default-filters/companyApi.ts` | `saveCompanyDefaultFilter` | `payload: Record<string, any>`, `existingId: number \| string` | `Promise<any>` | `fetch`, `getObjectApiHeaders`, `JSON.stringify` | Creates or updates company default filters via POST/PATCH. |
+| `src/elements/company-default-filters/companyApi.ts` | `getMasterApiHeaders` | None | `HeadersInit` | `$('#token').val` | Retrieves master API authentication headers. |
+| `src/elements/company-default-filters/companyApi.ts` | `getGovconApiBaseUrl` | None | `string` | `configuredBaseUrl.trim().replace` | Resolves GovCon API base URL. |
+| `src/elements/company-default-filters/companyApi.ts` | `getCsrfToken` | None | `string` | `document.getElementById` | Retrieves Liferay CSRF token from DOM. |
+| `src/elements/company-default-filters/companyApi.ts` | `buildClientApiUrl` | `resource: string`, `uei: string` | `string` | `getLiferayBaseUrl`, `encodeURIComponent` | Constructs client API endpoint URL. |
+| `src/elements/company-default-filters/companyApi.ts` | `getFreshClientData` | `resource: string`, `uei: string`, `signal: AbortSignal` | `Promise<any>` | `fetch`, `buildClientApiUrl` | Fetches fresh client data bypassing cache. |
+| `src/elements/company-default-filters/companyApi.ts` | `getClientData` | `resource: string`, `uei: string`, `_signal: AbortSignal` | `Promise<any>` | `clientDataCache.get/set`, `fetch` | Fetches client data with internal caching. |
+| `src/elements/company-default-filters/companyApi.ts` | `invalidateClientData` | `resource: string`, `uei: string` | `void` | `clientDataCache.delete` | Invalidates cached client data entries. |
+| `src/elements/company-default-filters/companyApi.ts` | `unwrapResponse` | `payload: any` | `any` | None | Unwraps API response payloads. |
+| `src/index.tsx` | `prepareRuntimeConfiguration` | None | `Promise<void>` | `Promise.resolve` | Prepares runtime configuration for custom element. |
+| `src/index.tsx` | `connectedCallback` | None | `void` | `this.mount` | Web component lifecycle callback when connected. |
+| `src/index.tsx` | `mount` | None | `Promise<void>` | `createRoot`, `render` | Mounts React root into custom element. |
+| `src/index.tsx` | `disconnectedCallback` | None | `void` | `this.root?.unmount` | Web component lifecycle callback when disconnected. |
+| `src/utils/apiLoader.ts` | `beginApiLoader` / `endApiLoader` | None | `void` | `beginRequest` / `endRequest` | Manages global API loading indicator visibility. |
+| `src/utils/liferayUrl.ts` | `getLiferayBaseUrl` / `resolveLiferayUrl` | `url?: string` | `string` | `window.location.origin`, `URL` | Resolves and normalizes Liferay URLs. |
+| `vite.config.ts` | `assetFileNames` | `assetInfo` | `string` | None | Vite build asset naming configuration. |
+
+---
+
+## API Integration, Routing & State Flow
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| --- | --- | --- | --- |
+| `getCompanyDefaultFilter` | `GET` | `url` | Fetches default filters; parses response with `parseObjectResponse`, handles errors with text fallback. |
+| `saveCompanyDefaultFilter` | `PATCH` / `POST` | `url` | Saves filter configuration; sends JSON payload with object headers, handles status errors. |
+| `getFreshClientData` / `getClientData` | `GET` | `buildClientApiUrl(resource, uei)` | Fetches client profile/portfolio data with caching and error handling. |
+| `getAllPagedItems` | `GET` | `${baseUrl}${separator}page=${page}&pageSize=${pageSize}` | Retrieves paginated resource items. |
+| `getAddressRegions` | `GET` | `${getLiferayBaseUrl()}/o/headless-admin-address/v1.0/countries/${encodeURIComponent(String(countryId))}/regions?page=1&pageSize=200` | Fetches address regions for specified country ID. |
+| `getAddressRegionsPage` | `GET` | `${getLiferayBaseUrl()}/o/headless-admin-address/v1.0/countries?fields=id,a2,name&search=United%20States&page=1&pageSize=20` | Searches for United States country ID with `try/catch` error handling. |
+| `getCurrentUserAccount` | `GET` | `${getLiferayBaseUrl()}/o/headless-admin-user/v1.0/my-user-account` | Retrieves current Liferay user account details. |
+| `fetchNaicsHierarchy` | `GET` | `getNaicsHierarchyApiUrl()` | Fetches NAICS code hierarchy tree. |
+| `getCertificationMasterOptions` | `GET` | `${baseUrl}/api/master/v1/${path}` | Retrieves master certification options. |
+| `fetchMasterPage` | `GET` | `${endpoint}?${params.toString()` | Retrieves paginated master records. |
+| `fetchPscHierarchy` | `GET` | `getPscHierarchyApiUrl()` | Fetches Product/Service Code hierarchy tree. |
+| `getClientProfileSettings` | `GET` | `${getLiferayBaseUrl()}/o/govcon-client-rest/v1.0/client/profile-setting/${encodeURIComponent(normalizedUei)}` | Retrieves client profile settings. |
+| `getClientCompanyPortfolio` | `GET` | `${getLiferayBaseUrl()}/o/govcon-client-rest/v1.0/client/company-portfolio/${encodeURIComponent(normalizedUei)}` | Retrieves client company portfolio data. |
+| `getSicOptions` | `POST` | `${baseUrl}?page=${page}&limit=20` | Posts request for SIC options with JSON body sorting and search parameters. |
+| `putClientCompanyBanner` | `PUT` | `url` | Updates company banner image. |
+| `mutateClientProfile` | `method` | `url` | Generic profile mutation request. |
+| `postClientProfileCapabilitiesAttachment` | `POST` | `url` | Uploads profile capabilities attachment using `FormData`. |
+| `deleteClientProfileCapabilitiesAttachment` | `DELETE` | `url` | Deletes profile capabilities attachment. |

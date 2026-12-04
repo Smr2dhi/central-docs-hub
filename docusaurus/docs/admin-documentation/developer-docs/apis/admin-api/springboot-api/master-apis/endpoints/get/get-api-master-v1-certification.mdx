@@ -1,0 +1,46 @@
+---
+id: "get-api-master-v1-certification"
+title: "GET /api/master/v1/certification"
+sidebar_position: 14
+description: "Retrieve certification master list."
+---
+
+Back to [Method Overview](./get-overview.mdx) | [API Overview](../../master-apis-overview.mdx)
+
+## GET `/api/master/v1/certification`
+
+Retrieves the list of certification. Supports optional keyword-based searching using the specified search option (`EXACT`, `STARTS_WITH`, `ENDS_WITH`, or `CONTAINS`). If no keyword is provided, all contract key are returned.
+
+### Authentication
+`Bearer` token authentication is required for this endpoint.
+
+### Query Parameters
+
+| Parameter | Location | Type | Required | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `keyword` | query | `string` | No | Optional search keyword to filter certifications. |
+| `search_option` | query | `string` | No | Search option method (`EXACT`, `STARTS_WITH`, `ENDS_WITH`, `CONTAINS`). |
+
+### Response
+
+| Status | Type | Description |
+| :--- | :--- | :--- |
+| `200 OK` | `Wrapper` | Successful retrieval of the certification master list. |
+| `500 Internal Server Error` | `string` | Internal server error. |
+
+#### Response Example
+
+```json
+{
+  "success": true,
+  "code": 200,
+  "message": "Success",
+  "data": [
+    {
+      "id": "cert-001",
+      "name": "ISO 9001:2015",
+      "description": "Quality Management Systems"
+    }
+  ]
+}
+```

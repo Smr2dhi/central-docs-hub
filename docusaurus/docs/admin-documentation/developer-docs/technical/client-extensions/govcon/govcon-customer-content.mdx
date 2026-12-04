@@ -1,0 +1,92 @@
+---
+id: "govcon-customer-content"
+title: "govcon-customer-content"
+sidebar_position: 10
+description: "Documentation for govcon-customer-content."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Module Architecture & Deployment
+
+The `govcon-customer-content` client extension packages a React-based custom element (`govcon-customer-content`) designed for Liferay integration. Built via Vite with React plugins, it bundles custom element registration through standard DOM lifecycle callbacks (`connectedCallback` and `disconnectedCallback`) inside `src/index.tsx`.
+
+```mermaid
+flowchart TD
+  subgraph ClientExtension["govcon-customer-content"]
+    Index["src/index.tsx"] --> App["src/App.tsx"]
+    App --> CustomerContent["src/elements/customer-content/customer-content.tsx"]
+    CustomerContent --> Service["src/services/CustomerContentService.ts"]
+    Service --> GovConService["src/services/GovConService.ts"]
+    GovConService --> Fetch["window.fetch / Liferay.Util.fetch"]
+  end
+  subgraph Build["Build Pipeline"]
+    Vite["vite.config.ts"] --> Assemble[".vite to static assembly"]
+  end
+```
+
+### Module File Roles & Configuration
+
+| File Path | Role & Summary |
+| :--- | :--- |
+| `src/index.tsx` | Custom element entry point implementing `connectedCallback` and `disconnectedCallback` using React's `createRoot`. |
+| `src/App.tsx` | Root application component rendering `CustomerContent`. |
+| `src/elements/customer-content/customer-content.tsx` | Core feature component containing sub-components (`CustomerContent`, `ClientSelect`, `ClientSearch`, `MenuLinks`) and hooks. |
+| `src/services/CustomerContentService.ts` | Service layer handling client profile data fetching via `fetchClientProfiles`. |
+| `src/services/GovConService.ts` | HTTP communication layer providing `customFetch` and query parameter serialization (`withQuery`). |
+| `src/global.d.ts` | Global TypeScript declarations including `FormBuilder`. |
+| `vite.config.ts` | Build configuration utilizing Vite and `@vitejs/plugin-react` with asset filename overrides. |
+
+---
+
+## Component Architecture
+
+The frontend component hierarchy centers around customer profile selection, search filtering, and navigation link construction.
+
+| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `App` | None | None | `CustomerContent` | Root component wrapper. |
+| `CustomerContent` | None | `selectedClient` (useState) | `ClientSelect`, `MenuLinks` | Manages customer profile queries via TanStack React Query and selection state. |
+| `ClientSelect` | `clients`, `error`, `onSelect`, `selectedClient` | `select2Ready` (useState) | `ClientSearch` | Integrates Select2 jQuery components or falls back to search rendering. |
+| `ClientSearch` | `clients`, `error`, `onSelect`, `selectedClient` | `isOpen` (useState), `searchText` (useState) | None | Renders interactive search filtering and dropdown list for client profiles. |
+| `MenuLinks` | `accountExternalReferenceCode`, `items` | None | None | Renders account-specific navigation links. |
+
+---
+
+## Functionality & Execution Workflows
+
+Important utility, service, and component functions across the extension codebase are detailed below.
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `src/elements/customer-content/customer-content.tsx` | `getCustomerName` | `client: ClientProfile` | string | Returns `client.customerName || client.name || 'Unnamed Customer'`. | Extracts display name for a client profile. |
+| `src/elements/customer-content/customer-content.tsx` | `getClientKey` | `client: ClientProfile, index: number` | string | `String`, `getCustomerName` | Generates a unique key for client iteration. |
+| `src/elements/customer-content/customer-content.tsx` | `getJQuery` | None | `Select2JQuery \| undefined` | Checks `browserWindow.jQuery \|\| browserWindow.$`. | Resolves global jQuery instance. |
+| `src/elements/customer-content/customer-content.tsx` | `hasSelect2` | None | boolean | `Boolean`, `getJQuery` | Verifies Select2 plugin availability on jQuery. |
+| `src/elements/customer-content/customer-content.tsx` | `buildAccountHref` | `path: string, accountExternalReferenceCode: string` | string | `accountExternalReferenceCode?.trim`, `url.searchParams.set` | Appends account reference codes to navigation URLs. |
+| `src/services/CustomerContentService.ts` | `fetchClientProfiles` | `signal: AbortSignal` | `Promise<ClientProfile[]>` | `customFetch` | Fetches all client profiles with pagination and filters. |
+| `src/services/GovConService.ts` | `withQuery` | `url: string, parameters: Record<string, QueryValue>` | string | `Object.entries`, `search.toString` | Appends query parameters to a base URL. |
+| `src/services/GovConService.ts` | `customFetch` | `CustomFetchParameters` | `Promise<T>` | `withQuery`, `window.fetch`, `window.Liferay.Util.fetch`, `JSON.parse` | Executes authenticated HTTP requests with error parsing. |
+
+---
+
+## API Integration, Routing & State Flow
+
+| Owner / Function | HTTP Method | Endpoint / Service | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `CustomerContentService.ts` / `fetchClientProfiles` | `GET` | Client Profiles API via `customFetch` | Requests `accountType: 'ALL'`, page `1`, pageSize `200`. Returns `ClientProfile[]` items array with fallback on error response text parsing. |
+
+### Client Extension Configuration
+
+The following build-time and deployment configuration is defined in `client-extension.yaml`:
+
+| Key / Property | Value / Setting | Description |
+| :--- | :--- | :--- |
+| `key` | `customer-content` | Unique module identifier. |
+| `name` | `Customer Content` | Human-readable name. |
+| `type` | `customElement` | Client extension type. |
+| `friendlyURLMapping` | `customer-content` | URL mapping path. |
+| `htmlElementName` | `govcon-customer-content` | Custom HTML tag name. |
+| `useESM` | `true` | Uses ECMAScript modules. |

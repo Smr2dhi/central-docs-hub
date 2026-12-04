@@ -1,0 +1,60 @@
+---
+id: "post-api-agency-v1-names"
+title: "POST /api/agency/v1/names"
+sidebar_position: 4
+description: "Fetch distinct agency names using paginated query parameters."
+---
+
+Back to [Method Overview](./post-overview.mdx) | [API Overview](../../agency-apis-overview.mdx)
+
+## Endpoints
+
+### POST `/api/agency/v1/names`
+
+Fetches a list of all unique agency names present in the Agency data.
+
+| Property | Value |
+| :--- | :--- |
+| **Method** | `POST` |
+| **Path** | `/api/agency/v1/names` |
+| **Authentication** | Required (`true`) |
+| **Base Path** | `https://nl-govcon-agency-api-qa-internal.nlproducts.net` |
+
+#### Query Parameters
+
+| Parameter | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `page` | `integer(int32)` | Yes | Page number |
+| `limit` | `integer(int32)` | Yes | Items per page |
+
+#### Response Schema
+
+Returns a `DataList` structure containing the requested distinct agency names.
+
+#### Example Request
+
+```bash
+curl -X POST "https://nl-govcon-agency-api-qa-internal.nlproducts.net/api/agency/v1/names?page=1&limit=10" \
+  -H "Authorization: Bearer <TOKEN>" \
+  -H "Content-Type: application/json"
+```
+
+#### Example Response
+
+```json
+{
+  "page": 1,
+  "limit": 10,
+  "total": 2,
+  "data": [
+    "Department of Defense",
+    "General Services Administration"
+  ]
+}
+```
+
+#### Error Codes
+
+| Status Code | Description |
+| :--- | :--- |
+| `500` | Internal server error |

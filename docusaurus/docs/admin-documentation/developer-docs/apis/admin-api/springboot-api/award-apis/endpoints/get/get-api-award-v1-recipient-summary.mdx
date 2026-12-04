@@ -1,0 +1,50 @@
+---
+id: "get-api-award-v1-recipient-summary"
+title: "GET /api/award/v1/recipient-summary"
+sidebar_position: 6
+description: "Get total award obligation and count for a recipient UEI via GET /api/award/v1/recipient-summary."
+---
+
+Back to [Method Overview](./get-overview.mdx) | [API Overview](../../award-apis-overview.mdx)
+
+## `GET /api/award/v1/recipient-summary`
+
+Get total award obligation and count for a recipient UEI.
+
+### Authentication
+
+Authentication is **required** (`auth_required: true`).
+
+### Parameters
+
+| Name | Location | Type | Required | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `uei` | `query` | `string` | Yes | Recipient UEI |
+| `page` | `query` | `integer(int32)` | No | — |
+| `limit` | `query` | `integer(int32)` | No | — |
+
+### Request Example
+
+```bash
+curl -X GET "https://nl-govcon-agency-api-qa-internal.nlproducts.net/api/award/v1/recipient-summary?uei=EXAMPLE12345" \
+  -H "Authorization: Bearer <token>"
+```
+
+### Response
+
+- **Response Schema**: `DataList`
+
+```json
+{
+  "data": []
+}
+```
+
+### Error Codes
+
+| Status Code | Description |
+| :--- | :--- |
+| `400` | Bad Request — Missing or invalid query parameters (for example, `uei`). |
+| `401` | Unauthorized — Authentication credentials are missing or invalid. |
+| `403` | Forbidden — Authenticated caller does not have permission to access this resource. |
+| `500` | Internal Server Error — Unexpected server error while processing the request. |

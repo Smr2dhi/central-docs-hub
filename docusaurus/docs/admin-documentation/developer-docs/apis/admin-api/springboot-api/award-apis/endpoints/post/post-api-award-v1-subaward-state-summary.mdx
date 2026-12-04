@@ -1,0 +1,59 @@
+---
+id: "post-api-award-v1-subaward-state-summary"
+title: "POST /api/award/v1/subaward-state-summary"
+sidebar_position: 3
+description: "Get state summary for a subawardee UEI (subawards)"
+---
+
+Back to [Method Overview](./post-overview.mdx) | [API Overview](../../award-apis-overview.mdx)
+
+| Property | Value |
+| :--- | :--- |
+| Deployed as | GovCon API |
+| Endpoints | 1 |
+| Base path | `https://nl-govcon-agency-api-qa-internal.nlproducts.net` |
+
+## Endpoints
+
+### POST `/api/award/v1/subaward-state-summary`
+
+Get state summary for a subawardee UEI (subawards)
+
+**Authentication Required:** `true`
+
+#### Query Parameters
+
+| Parameter | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `uei` | `string` | **Yes** | Subawardee UEI |
+| `page` | `integer(int32)` | No | Page number for pagination |
+| `limit` | `integer(int32)` | No | Number of results per page |
+
+#### Request Body Schema (`State`)
+
+```json
+{
+  "state_code": "string",
+  "state_name": "string",
+  "country_code": "string"
+}
+```
+
+#### Response Example (`DataList`)
+
+```json
+{
+  "total_records": 1,
+  "page": 1,
+  "limit": 10,
+  "data": [
+    {
+      "state_code": "VA",
+      "state_name": "Virginia",
+      "country_code": "USA",
+      "subaward_count": 14,
+      "total_amount": 2500000.00
+    }
+  ]
+}
+```

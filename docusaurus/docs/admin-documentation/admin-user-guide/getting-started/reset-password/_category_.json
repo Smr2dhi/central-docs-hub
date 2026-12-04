@@ -1,0 +1,9 @@
+{
+  "label": "Reset Password",
+  "position": 3,
+  "link": {
+    "type": "generated-index",
+    "title": "Reset Password",
+    "description": "Reset Password guides."
+  }
+}

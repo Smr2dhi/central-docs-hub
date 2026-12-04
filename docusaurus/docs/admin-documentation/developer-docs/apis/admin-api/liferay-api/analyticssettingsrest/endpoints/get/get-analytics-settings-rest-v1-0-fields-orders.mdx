@@ -1,0 +1,55 @@
+---
+id: "get-analytics-settings-rest-v1-0-fields-orders"
+title: "GET /analytics-settings-rest/v1.0/fields/orders"
+sidebar_position: 9
+description: "Retrieve paginated order fields for analytics settings."
+---
+
+Back to [Method Overview](./get-overview.mdx) | [API Overview](../../analyticssettingsrest-overview.mdx)
+
+## Endpoints
+
+### GET `/analytics-settings-rest/v1.0/fields/orders`
+
+Retrieve paginated order fields for analytics settings.
+
+| Property | Value |
+| :--- | :--- |
+| Authentication | Required (`true`) |
+| Controller / Tag | `AnalyticsSettingsRest` |
+| Response Schema | `AnalyticsSettingsRest.v1.0.PageField` |
+
+#### Parameters
+
+| Name | Location | Type | Required | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `keyword` | `query` | `string` | No | Filter fields by keyword |
+| `page` | `query` | `string` | No | Page number for pagination |
+| `pageSize` | `query` | `string` | No | Number of items per page |
+| `sort` | `query` | `string` | No | Sorting criteria |
+
+#### Example Request
+
+```http
+GET /analytics-settings-rest/v1.0/fields/orders?page=0&pageSize=10 HTTP/1.1
+Host: platform.nlproducts.net
+Authorization: Bearer <token>
+```
+
+#### Example Response
+
+```json
+{
+  "content": [
+    {
+      "id": "field_123",
+      "name": "Order ID",
+      "type": "string"
+    }
+  ],
+  "page": 0,
+  "pageSize": 10,
+  "totalElements": 1,
+  "totalPages": 1
+}
+```

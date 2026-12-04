@@ -1,0 +1,64 @@
+---
+id: "get-api-misc-v1-psc-categories-detailed"
+title: "GET /api/misc/v1/psc/categories/detailed"
+sidebar_position: 3
+description: "Retrieve unique PSC categories with IDs and full names."
+---
+
+Back to [Method Overview](./get-overview.mdx) | [API Overview](../../miscellaneous-apis-overview.mdx)
+
+| Property | Value |
+| :--- | :--- |
+| Deployed as | GovCon API |
+| Endpoints | 1 |
+| Base path | `https://nl-govcon-agency-api-qa-internal.nlproducts.net` |
+
+## Endpoints
+
+### GET `/api/misc/v1/psc/categories/detailed`
+
+Returns unique Level 1 and Level 2 PSC category combinations along with PSC entries containing both id and psc_full_name.
+
+#### Authentication
+
+`Bearer Token` (Required)
+
+#### Query Parameters
+
+| Parameter | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `page` | `integer(int32)` | Yes | Page number |
+| `limit` | `integer(int32)` | Yes | Items per page |
+
+#### Response
+
+| Status | Type | Description |
+| :--- | :--- | :--- |
+| `200 OK` | `DataList` | Successfully retrieved detailed PSC categories. |
+
+```json
+{
+  "success": true,
+  "status": 200,
+  "message": "Detailed PSC categories retrieved successfully.",
+  "data": [
+    {
+      "level_1_code": "A",
+      "level_1_name": "Research and Development",
+      "level_2_code": "AJ",
+      "level_2_name": "General Science and Technology R&D",
+      "psc_entries": [
+        {
+          "id": "AJ11",
+          "psc_full_name": "AJ11 - Physical Sciences R&D"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "limit": 10,
+    "total": 1
+  }
+}
+```

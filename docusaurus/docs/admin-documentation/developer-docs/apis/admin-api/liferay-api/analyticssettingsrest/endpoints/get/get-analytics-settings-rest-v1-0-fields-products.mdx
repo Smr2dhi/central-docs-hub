@@ -1,0 +1,49 @@
+---
+id: "get-analytics-settings-rest-v1-0-fields-products"
+title: "GET /analytics-settings-rest/v1.0/fields/products"
+sidebar_position: 11
+description: "Retrieve a paginated list of product analytics fields."
+---
+
+Back to [Method Overview](./get-overview.mdx) | [API Overview](../../analyticssettingsrest-overview.mdx)
+
+## Endpoints
+
+### GET `/analytics-settings-rest/v1.0/fields/products`
+
+Retrieve a paginated list of product analytics fields matching the specified criteria.
+
+| Property | Value |
+| :--- | :--- |
+| **Authentication** | `Required` |
+| **Response Schema** | `AnalyticsSettingsRest.v1.0.PageField` |
+
+#### Query Parameters
+
+| Parameter | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `keyword` | `string` | No | Filter fields by keyword matching. |
+| `page` | `string` | No | Page number for pagination. |
+| `pageSize` | `string` | No | Number of items per page. |
+| `sort` | `string` | No | Sorting criteria for the results. |
+
+#### Response Example
+
+```json
+{
+  "content": [
+    {
+      "id": "prod_field_01",
+      "name": "Product Category",
+      "dataType": "STRING",
+      "description": "Primary category classification of the product."
+    }
+  ],
+  "pageable": {
+    "pageNumber": 0,
+    "pageSize": 20
+  },
+  "totalElements": 1,
+  "totalPages": 1
+}
+```

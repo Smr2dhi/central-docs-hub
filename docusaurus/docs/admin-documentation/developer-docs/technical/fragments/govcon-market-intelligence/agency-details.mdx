@@ -1,0 +1,87 @@
+---
+id: "agency-details"
+title: "Agency Details"
+sidebar_position: 8
+description: "Documentation for Agency Details."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Module Architecture & Deployment
+
+The `agency-details` fragment is part of the `govcon-market-intelligence` collection, residing under the `fragments/govcon-market-intelligence/agency-details` directory. It serves as a dynamic frontend component within the portal, rendering detailed agency profiles, budgetary resource obligations, award obligation types, and account management capabilities.
+
+```mermaid
+flowchart TD
+    subgraph Portal["Portal (Web Platform)"]
+        UI["Agency Details Fragment (index.js)"]
+        HTML["Markup Structure (index.html)"]
+        CSS["Styling (index.css)"]
+    end
+
+    subgraph APIs["Backend Services"]
+        AgencyAPI["Agency API (/api/agency/v1/*)"]
+        AwardAPI["Award API (/api/award/v1/*)"]
+        AccountAPI["Headless Commerce Admin Account API"]
+        RelAPI["Account Relationship API"]
+    end
+
+    UI --> HTML
+    UI --> CSS
+    UI -->|GET / POST| AgencyAPI
+    UI -->|GET| AwardAPI
+    UI -->|POST| AccountAPI
+    UI -->|POST| RelAPI
+```
+
+### Folder File Structure & Roles
+
+| File Name | Role & Responsibility |
+| :--- | :--- |
+| `configuration.json` | Fragment configuration schema and field definitions for Liferay deployment. |
+| `fragment.json` | Fragment metadata, type definition, and resource mapping configuration. |
+| `index.css` | Scoped styling rules and layout definitions for the agency details view. |
+| `index.html` | Markup structure containing containers, tab controls, and page skeletons. |
+| `index.js` | Core JavaScript entry point handling API interactions, state management, and UI rendering. |
+
+---
+
+## Component Architecture
+
+| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `agency-details` (Fragment) | None (Runtime evaluated via Liferay context & URL parameters) | Internal DOM state, active tab status, agency key (`orgKey`) | Tab containers, skeletons, charts, account toggle buttons | Manages agency metadata rendering, budgetary charts, account linking, and sub-tab navigation. |
+
+---
+
+## Functionality & Execution Workflows
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `index.js` | `fetchAgencyDetails` | `token` | `Promise<void>` | `window.location.href.split`, `orgKey.split`, `fetch`, `response.json`, `$("#pageSkeleton").hide`, `showAgencyDetailsErrorPage` | Fetches agency details from the backend using the extracted organization key and bearer token, managing skeleton visibility and error boundaries. |
+| `index.js` | `onerror` | None | `void` | None | Error event handler for asynchronous load failures. |
+| `index.js` | `deleteAccount` | `accountId` | `Promise<void>` | `window.confirmBeforeRemoval` | Prompts user confirmation before deleting a linked account association. |
+| `index.js` | `checkAndToggleAddAsAccount` | `name` | `Promise<void>` | `encodeURIComponent`, `fetch`, `console.error`, `response.json`, `document.getElementById`, `toggleAccountBtn` | Verifies account existence and toggles button states between add and delete modes. |
+| `index.js` | `toggleAccountBtn` | `type`, `accountId` | `void` | `document.getElementById`, `element.removeAttribute`, `element.setAttribute` | Updates DOM attributes on the account button based on current linkage status. |
+| `index.js` | `onclick` (Add) | None | `void` | `addAsAccount` | Event listener triggering account addition workflow. |
+| `index.js` | `onclick` (Delete) | None | `void` | `deleteAccount` | Event listener triggering account deletion workflow. |
+| `index.js` | `addAsAccount` | `element` | `Promise<void>` | `parseInt`, `fetch`, `JSON.stringify` | Sends a POST request to the Headless Commerce Admin Account API to register the agency as an account. |
+| `index.js` | `handleTabShown` | `targetTabId` | `void` | `initializer` | Triggers tab-specific initialization routines when a section becomes visible. |
+| `index.js` | `viewTab` | `tab`, `element` | `void` | `setTimeout`, `div[class^='detail-'].hide`, `detail-[tab].show`, `nav_bar_left a` | Handles visibility toggling between detail sections and updates active navigation styles. |
+
+---
+
+## API Integration, Routing & State Flow
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `fetchAgencyDetails` | GET | `apiUrl` | Request headers with Bearer token; parses JSON response; catch/error via `showAgencyDetailsErrorPage`. |
+| `deleteAccount.<callback@156:7>` | DELETE | `url` | Standard fetch removal; error handling via `try/catch`. |
+| `checkAndToggleAddAsAccount` | GET | `url` | Fetches account status; parses JSON items; error handling via `try/catch`. |
+| `addAsAccount` | POST | `window.location.origin + "/o/headless-commerce-admin-account/v1.0/accounts?p_auth=" + Liferay.authToken` | Sends stringified `requestData` payload; error handling via `catch`. |
+| `createDetailsPageHierarchy` | POST | `${apiBaseUrl}/api/agency/v1/hierarchy?page=0&limit=10&org_key=${orgKey}` | Posts hierarchy creation payload; error handling via `catch`. |
+| `loadBudgetaryChart` | GET | `${apiBaseUrl}/api/agency/v1/budgetory-resource-obligation?org_key=${orgKey}` | Retrieves budgetary obligations for chart rendering; error handling via `catch`. |
+| `loadAwardObligationTypeChart` | GET | `${apiBaseUrl}/api/award/v1/agency-category-obligation?org_key=${orgKey}&agency_type=awarding&agency_tier=toptier` | Retrieves award obligation breakdown; error handling via `catch`. |
+| `<anonymous@828:2>.checkAccountExistence` | POST | `portalURL + "/o/nl-account-relationship/v1.0/account-relationships/existence?p_auth=" + encodeURIComponent(authToken)` | Posts JSON body with `{ accountType: "agency", accountTypeReferences: [orgKey] }`; error handling via `catch`. |

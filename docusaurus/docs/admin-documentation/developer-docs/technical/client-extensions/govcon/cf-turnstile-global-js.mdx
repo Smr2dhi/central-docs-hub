@@ -1,0 +1,64 @@
+---
+id: "cf-turnstile-global-js"
+title: "cf-turnstile-global-js"
+sidebar_position: 2
+description: "Detailed architecture and deployment reference for the cf-turnstile-global-js client extension."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Overview & Architecture
+
+The `cf-turnstile-global-js` client extension (`client-extensions/govcon/cf-turnstile-global-js`) is a global JavaScript module configured to inject functionality into the web platform runtime. It utilizes a file assembly strategy mapping `assets` into `static` deployment artifacts governed by `client-extension.yaml`.
+
+```mermaid
+flowchart TD
+    subgraph ClientExtension["Client Extension: cf-turnstile-global-js"]
+        CE["client-extension.yaml"] -->|assemble| AS["Assets Directory"]
+        AS -->|maps into| ST["Static Runtime Assets"]
+    end
+    
+    subgraph Portal["Web Platform Runtime"]
+        ST -->|injects globally| RT["Global JavaScript Context"]
+    end
+```
+
+### Analysis Summary
+
+| Key | Value |
+|---|---|
+| totalConfigurations | 1 |
+| totalAssembleRules | 1 |
+
+---
+
+## Module Architecture & Deployment
+
+The table below outlines the build, packaging, and configuration files associated with the extension.
+
+| Property | Value |
+|---|---|
+| Module Path | `client-extensions/govcon/cf-turnstile-global-js` |
+| Root Evidence | `client-extension.yaml` |
+| File Count | 1 |
+| Assembly Rules | From `assets` into `static` |
+
+---
+
+## Extension Configurations
+
+The configuration settings defined for `cf-turnstile-global-js` determine its registration type and deployment parameters within the platform container.
+
+| Configuration Key | Name | Type |
+|---|---|---|
+| `cf-turnstile-global-js` | Turnstile Global JS Extension | `globalJS` |
+
+---
+
+## Component & Execution Analysis
+
+:::note[Static Analysis]
+No explicit functions, React components, hooks, or external API interaction points were extracted for this global script extension. It acts purely as a static resource bundle assembled via `client-extension.yaml`.
+:::

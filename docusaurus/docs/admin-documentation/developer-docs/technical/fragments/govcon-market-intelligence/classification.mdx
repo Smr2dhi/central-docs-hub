@@ -1,0 +1,65 @@
+---
+id: "classification"
+title: "Classification"
+sidebar_position: 16
+description: "Internal engineering documentation detailing the classification fragment within the govcon-market-intelligence collection."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Module Architecture & Deployment
+
+The `classification` fragment (`fragments/govcon-market-intelligence/classification`) is structured as a component-based frontend module within the `govcon-market-intelligence` collection. It relies on standard configuration and entry point files located directly in its fragment directory.
+
+### Folder Structure & File Roles
+
+| File / Path | Role & Responsibility |
+| :--- | :--- |
+| `fragments/govcon-market-intelligence/classification/configuration.json` | Fragment configuration definition file. |
+| `fragments/govcon-market-intelligence/classification/fragment.json` | Fragment metadata descriptor. |
+| `fragments/govcon-market-intelligence/classification/index.css` | Styling definitions for the classification component. |
+| `fragments/govcon-market-intelligence/classification/index.html` | HTML template entry point. |
+| `fragments/govcon-market-intelligence/classification/index.js` | Main execution script containing asynchronous fetch logic and event hooks. |
+
+```mermaid
+flowchart TD
+    subgraph Fragment["Classification Fragment (`fragments/govcon-market-intelligence/classification`)"]
+        CfgJson["configuration.json"] --> FragJson["fragment.json"]
+        FragJson --> Html["index.html"]
+        Html --> IndexJs["index.js"]
+        IndexJs --> IndexCss["index.css"]
+    end
+    IndexJs --> ApiCall["Fetch API (GET request)"]
+```
+
+---
+
+## Component Architecture
+
+The classification fragment is registered as a component fragment type. Below is the structural hierarchy of the implementation files.
+
+| Component / File | Props | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `classification/index.js` | None explicitly declared | None explicitly declared | None | Manages lifecycle execution and handles anonymous request dispatching via `fetch`. |
+
+---
+
+## Functionality & Execution Workflows
+
+Important execution functions and handlers identified in the fragment source files:
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `fragments/govcon-market-intelligence/classification/index.js` | `<anonymous@1:2>` | None | Promise / Response | Calls `fetch` (`url`) inside a try/catch block | Executes an anonymous initialization routine to fetch classification data via an HTTP GET request. |
+
+---
+
+## API Integration, Routing & State Flow
+
+The classification module communicates with backend services using the native Fetch API wrapped in robust error handling.
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `<anonymous@1:2>.<anonymous@4:32>.request` | `GET` | `url` | Uses `fetch` client with `try/catch` error handling to capture and manage request failures. |

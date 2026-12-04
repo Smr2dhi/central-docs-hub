@@ -1,0 +1,99 @@
+---
+id: "contract-vehicle-details"
+title: "Contract Number Details"
+sidebar_position: 21
+description: "Documentation for Contract Number Details."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Architectural Overview & Folder Classification
+
+The **Contract Number Details** fragment (`contract-vehicle-details`) is part of the `govcon-market-intelligence` collection. It renders interactive contract vehicle views, timeline visualizations, obligation totals, and competitor analytics directly within portal views.
+
+```mermaid
+flowchart TD
+    subgraph UI["Contract Vehicle Details Fragment"]
+        IndexJS["index.js\n(Core Controller & DOM Logic)"]
+        IndexHTML["index.html\n(Markup Structure)"]
+        IndexCSS["index.css\n(Component Styling)"]
+    end
+
+    subgraph Configs["Fragment Metadata & Settings"]
+        FragJSON["fragment.json"]
+        CfgJSON["configuration.json"]
+    end
+
+    subgraph APIs["External REST APIs"]
+        VendorAPI["/api/vendor/v1/ordered-vendors"]
+        AwardAPI["/api/award/v1/yearly-obligation-by-parent"]
+        RecAPI["/api/recommendation/v1/recommend"]
+        RecompeteAPI["/o/nl-recompetes/v1.0/recompetes/existence"]
+    end
+
+    IndexJS --> IndexHTML
+    IndexJS --> IndexCSS
+    IndexJS -->|Fetches Data| VendorAPI
+    IndexJS -->|Fetches Data| AwardAPI
+    IndexJS -->|Fetches Data| RecAPI
+    IndexJS -->|Checks Existence| RecompeteAPI
+    FragJSON -.-> IndexJS
+    CfgJSON -.-> IndexJS
+```
+
+### Fragment Files & Responsibilities
+
+| File Path / Name | Role & Responsibility |
+| :--- | :--- |
+| `fragments/govcon-market-intelligence/contract-vehicle-details/index.js` | Main client-side script managing state, DOM manipulation, asynchronous REST calls, tab switching, and timeline rendering. |
+| `fragments/govcon-market-intelligence/contract-vehicle-details/index.html` | HTML markup template defining structural containers, tab navigation, and error message placeholders (`#mainAPIError`, `.detail_page_area`). |
+| `fragments/govcon-market-intelligence/contract-vehicle-details/index.css` | Stylesheet providing scoping and layout rules for contract detail views and subcomponents. |
+| `fragments/govcon-market-intelligence/contract-vehicle-details/fragment.json` | Fragment descriptor registering the module metadata within the portal ecosystem. |
+| `fragments/govcon-market-intelligence/contract-vehicle-details/configuration.json` | Configurable property definitions for deployment environments. |
+
+---
+
+## Component Architecture & Execution
+
+The fragment is structured around DOM event handlers, tab switching controllers, and asynchronous data fetchers that hydrate UI elements dynamically.
+
+| Component / Entry Point | Props / Inputs | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `contract-vehicle-details` | Window globals (`window.org_key`, `window.vendor_uei`) | DOM-based state via jQuery selectors and vanilla JavaScript closures | Timeline markers, Subsidiary tables, Competitor lists | Orchestrates contract intelligence display, tabs, and API sync. |
+
+---
+
+## Functionality & Execution Workflows
+
+The following table details the internal functions defined in `index.js`, including parameters, execution flows, and invoked subroutines.
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `index.js` | `openAssociatedEntities` | `el` | `void` | `populateSubsidiariesTable`, `document.getElementById`, `tab.click` | Populates the subsidiaries table using the provided element and activates the associated entities tab. |
+| `index.js` | `showContractNotFound` | None | `void` | `$(\".detail_page_area\").hide`, `$`, `$(\"#mainAPIError\").show` | Hides the main detail area and displays the API error container when a contract cannot be found. |
+| `index.js` | `viewTab` | `tab`, `element` | `void` | `$(element).closest`, `$`, `$(\"div[class^='detail-']\").hide`, `$(\".detail-\" + tab).show`, etc. | Controls tab visibility by hiding inactive views, showing the selected tab panel, and updating active CSS classes. |
+| `index.js` | `fetchTotalAmount` | `totalObligation` | `Promise<void>` | `window.getAccessToken`, `fetch`, `response.json`, `contract.piid.trim`, `$(\".taskorders\").hide`, etc. | Asynchronously fetches total contract obligation amounts using OAuth bearer tokens and toggles task order visibility. |
+| `index.js` | `loadTimeline` | None | `Promise<void>` | `window.getAccessToken`, `fetch`, `response.json`, `renderTimeline`, `console.error` | Fetches contract timeline event data from the backend and passes results to `renderTimeline`. |
+| `index.js` | `renderBusinessTypeAsync` | `codes` | `void` | `Array.isArray`, `$(\"#businessTypeString\").html`, `$`, `Object.keys`, `window.getBusinessTypeName`, `window.getBusinessTypes` | Resolves and renders business type classification strings into the DOM container. |
+| `index.js` | `renderTimeline` | `result` | `void` | `document.getElementById`, `start.getFullYear`, `Math.max`, `end.getFullYear`, `current.getFullYear`, `getPosition`, `document.createElement`, etc. | Constructs timeline date markers dynamically based on contract lifespan and current year bounds. |
+| `index.js` | `getPosition` | `date` | `number` | None | Calculates the percentage horizontal offset position for a given date along the timeline track. |
+| `index.js` | `formatDate` | `date` | `string` | `date.toLocaleDateString` | Formats a Date object into an `en-US` short date string (`MM/DD/YY`). |
+| `index.js` | `fetchOrderedCompetitors` | None | `Promise<void>` | `window.fetchCompetitors`, `competitors.map`, `window.getAccessToken`, `fetch`, `JSON.stringify`, `$(\".competitorspartpagenorecords\").show`, etc. | Fetches ranked competitor UEIs and queries the ordered-vendors API endpoint to populate competitor rankings. |
+
+---
+
+## API Integration, Routing & State Flow
+
+The fragment communicates with various backend microservices via `fetch` utilizing Bearer token authentication obtained through `window.getAccessToken()`.
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `fetchTotalAmount` | `GET` | `apiUrl` | Fetches total financial obligations. Error handling via `try/catch` with network response validation. |
+| `loadTimeline` | `GET` | `apiUrl` | Retrieves timeline milestones. Error handling via `try/catch` logging to console. |
+| `fetchOrderedCompetitors` | `POST` | `${apiBaseUrl}/api/vendor/v1/ordered-vendors?page=0&limit=10` | Sends JSON body `{ ueis: ueis }`. Error handling via `try/catch` showing empty records UI on failure. |
+| `fetchAgencyDetails` | `GET` | `apiUrl` | Retrieves associated agency metadata. Error handling via `try/catch`. |
+| `fetchChartData` | `GET` | `${apiBaseUrl}/api/award/v1/yearly-obligation-by-parent?parent_award_pi_id=${window.org_key}&page=1&limit=10` | Fetches yearly obligation metrics grouped by parent award ID. |
+| `fetchCompetitors` | `GET` | `${apiBaseUrl}/api/recommendation/v1/recommend?query_id=${window.vendor_uei}&query_mode=vendor&return_mode=vendor&page=1&limit=5` | Retrieves vendor recommendations and competitor matches. |
+| `<anonymous@907:2>.checkRecompeteExistence` | `POST` | `portalURL + "/o/nl-recompetes/v1.0/recompetes/existence?p_auth=" + encodeURIComponent(authToken)` | Checks recompete existence given generated unique award IDs. Error handling via `catch`. |

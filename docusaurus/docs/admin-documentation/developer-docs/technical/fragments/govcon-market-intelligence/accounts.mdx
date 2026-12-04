@@ -1,0 +1,76 @@
+---
+id: "accounts"
+title: "Accounts"
+sidebar_position: 3
+description: "Engineering reference for the Accounts fragment within the GovCon Market Intelligence collection."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Overview & Architecture
+
+The `accounts` fragment is part of the `govcon-market-intelligence` collection, providing tabular data rendering, API interaction layers, and custom control bindings using DataTables and vanilla JavaScript. Below is the architectural interaction flow showing how the script, DOM elements, and backend endpoints integrate.
+
+```mermaid
+flowchart TD
+    subgraph Browser["Client Browser (Fragment Execution)"]
+        UI["index.html (Accounts UI)"] --> JS["index.js (Fragment Logic)"]
+        JS --> DT["jQuery DataTables (#accountsTable)"]
+        JS --> DOM["Custom Controls & Modals"]
+    end
+
+    subgraph API["Backend Services"]
+        BE["API Endpoint (apiUrl)"]
+    end
+
+    JS -- "GET / DELETE" --> BE
+    BE -- "JSON Account Data" --> JS
+    DT --> DOM
+```
+
+### Fragment File Inventory & Folder Structure
+
+| File Name | Role & Responsibility |
+| :--- | :--- |
+| `configuration.json` | Configuration descriptor file for fragment properties and runtime environment options. |
+| `fragment.json` | Fragment metadata descriptor defining type, assets, and collection bindings. |
+| `index.css` | Styling rules specific to the accounts table, loaders, modals, and custom pagination controls. |
+| `index.html` | Markup template containing the data table container, loaders, and modal mount points. |
+| `index.js` | Main execution entry point containing DataTables initialization, API integration, and event handlers. |
+
+---
+
+## Component Architecture
+
+| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `accounts` (Fragment) | None (Config-driven) | DataTables pagination, search state, loader visibility | `#accountsTable`, `.loader_area`, Modals | Renders and manages the accounts intelligence data table, handles asynchronous retrieval and deletion. |
+
+---
+
+## Functionality & Execution Workflows
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `fragments/govcon-market-intelligence/accounts/index.js` | `fetchAccounts` | None | Promise / Response | `fetch(apiUrl)` | Retrieves account records asynchronously from the backend endpoint. |
+| `fragments/govcon-market-intelligence/accounts/index.js` | `populateDataTable` | `accounts` | `void` | `$('#accountsTable').DataTable()`, `$(".loader_area").css()`, `toastr.error()` | Initializes or re-initializes the jQuery DataTable with account dataset, managing loader states and error handlers. |
+| `fragments/govcon-market-intelligence/accounts/index.js` | `render` (Col 1) | `data, type, row` | HTML String | Template literal with delete button | Renders the action cell containing the account deletion button bound to the record ID. |
+| `fragments/govcon-market-intelligence/accounts/index.js` | `render` (Col 2) | `data, type, row` | HTML String | Template literal with anchor link | Renders the account name cell with an info circle and interactive link. |
+| `fragments/govcon-market-intelligence/accounts/index.js` | `render` (Col 3) | `data, type, row` | HTML String | `tags.map()`, `.join()` | Renders associated tags and modal trigger markup. |
+| `fragments/govcon-market-intelligence/accounts/index.js` | `initComplete` | `settings, json` | `void` | `initializeCustomControls()`, `initJumpTo()`, `updateCustomInfo()`, `attachDeleteHandlers()` | Fires upon DataTable initialization completion to wire custom controls, pagination, and delete hooks. |
+| `fragments/govcon-market-intelligence/accounts/index.js` | `drawCallback` | None | `void` | `api.columns.adjust()`, `api.page.info()`, `updateCustomPagination()` | Executes on table redraws to adjust columns, update info text, and re-attach handlers. |
+| `fragments/govcon-market-intelligence/accounts/index.js` | `updateCustomInfo` | None | `void` | `accountsTable.page.info()`, `$('#table_info').html()` | Recalculates and updates pagination entry statistics in the custom info container. |
+| `fragments/govcon-market-intelligence/accounts/index.js` | `initJumpTo` | None | `void` | `$('.jump-to-wrapper').html()`, event bindings on jump input and button | Initializes the direct page jump input and go-button event listeners. |
+| `fragments/govcon-market-intelligence/accounts/index.js` | `initializeCustomControls` | None | `void` | Event bindings for search inputs, length selectors, and previous/next buttons | Binds custom search inputs, length selectors, and pagination triggers to DataTable API methods. |
+
+---
+
+## API Integration, Routing & State Flow
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `fetchAccounts` | `GET` | `apiUrl` | Requests account list JSON; catches errors via `.catch()`. |
+| `deleteAccount` | `DELETE` | `apiUrl` | Sends record deletion request; catches errors via `.catch()`. |
+| `fetchAccountsFiltered` | `GET` | `apiUrl` | Requests filtered account list JSON; catches errors via `.catch()`. |

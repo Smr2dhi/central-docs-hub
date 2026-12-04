@@ -1,0 +1,45 @@
+---
+id: "get-api-contract-v1-top-contract-vehicle"
+title: "GET /api/contract/v1/top/contract-vehicle"
+sidebar_position: 6
+description: "Retrieve the top contract vehicle for a specified recipient."
+---
+
+Back to [Method Overview](./get-overview.mdx) | [API Overview](../../contract-vehicle-apis-overview.mdx)
+
+| Property | Value |
+| :--- | :--- |
+| Deployed as | GovCon API |
+| Endpoints | 1 |
+| Base path | `https://nl-govcon-agency-api-qa-internal.nlproducts.net` |
+
+## Endpoints
+
+### GET /api/contract/v1/top/contract-type
+
+Get top contract vehicle.
+
+- **Authentication:** Required (`true`)
+
+#### Parameters
+
+| Name | Location | Type | Required | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `uei` | query | string | Yes | recipient uei |
+
+#### Response
+
+- **Schema:** `Wrapper`
+
+```json
+{
+  "success": true,
+  "code": 200,
+  "message": "Success",
+  "data": {
+    "contractVehicle": "SEWP V",
+    "totalObligation": 1250000.00,
+    "uei": "ABC123XYZ789"
+  }
+}
+```

@@ -1,0 +1,48 @@
+---
+id: "nl-govcon-common-service"
+title: "nl-govcon-common-service"
+sidebar_position: 7
+description: "Detailed architecture and class reference for nl-govcon-common-service backend module."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Module Summary
+
+| Summary Metric | Count |
+| :--- | :--- |
+| Custom Class Count | 1 |
+| Generated Class Count | 0 |
+
+## Module Architecture & Dependencies
+
+The `nl-govcon-common-service` module (`modules/govcon360/nl-govcon-common-service`) is a backend OSGi service module designed to handle indexing logic and model listener routines within the `govcon360` domain. It interacts directly with Liferay's portal services to intercept `JournalArticle` model changes and manage asynchronous or scheduled reindexing lifecycles.
+
+```mermaid
+flowchart TD
+    subgraph GovCon360["GovCon360 Platform"]
+        LS["Liferay JournalArticleLocalService"]
+        US["Liferay UserLocalService"]
+        MS["JournalArticleReindexModelListener"]
+        
+        MS -->|"Ininjects & Calls"| LS
+        MS -->|"Injects & Calls"| US
+    end
+```
+
+## Class & Method Reference
+
+The module defines a core model listener class that extends `BaseModelListener` to hook into entity lifecycle events.
+
+| Class | Package / Annotations | Relationships (Extends / Implements / Injected Dependencies) | Method | Input Parameters | Return Type | Description & Dependencies |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `JournalArticleReindexModelListener` | `nl.govcon.common.internal.indexer`<br /><br />`@Component` | **Extends:** `BaseModelListener`<br /><br />**Injected Dependencies:**<br />• `JournalArticleLocalService _journalArticleLocalService`<br />• `UserLocalService _userLocalService` | `activate` | None | `void` | Component lifecycle activation hook. |
+| `JournalArticleReindexModelListener` | `nl.govcon.common.internal.indexer`<br /><br />`@Component` | **Extends:** `BaseModelListener`<br /><br />**Injected Dependencies:**<br />• `JournalArticleLocalService _journalArticleLocalService`<br />• `UserLocalService _userLocalService` | `deactivate` | None | `void` | Component lifecycle deactivation hook. |
+| `JournalArticleReindexModelListener` | `nl.govcon.common.internal.indexer`<br /><br />`@Component` | **Extends:** `BaseModelListener`<br /><br />**Injected Dependencies:**<br />• `JournalArticleLocalService _journalArticleLocalService`<br />• `UserLocalService _userLocalService` | `_reindex` | `long companyId` | `void` | Internal helper executing the reindexing routine for a given company ID. |
+| `JournalArticleReindexModelListener` | `nl.govcon.common.internal.indexer`<br /><br />`@Component` | **Extends:** `BaseModelListener`<br /><br />**Injected Dependencies:**<br />• `JournalArticleLocalService _journalArticleLocalService`<br />• `UserLocalService _userLocalService` | `_requeueReindex` | `long companyId`,<br />`Set<Long> resourcePrimKeys` | `void` | Internal helper to requeue reindex operations for specific resource primary keys. |
+| `JournalArticleReindexModelListener` | `nl.govcon.common.internal.indexer`<br /><br />`@Component` | **Extends:** `BaseModelListener`<br /><br />**Injected Dependencies:**<br />• `JournalArticleLocalService _journalArticleLocalService`<br />• `UserLocalService _userLocalService` | `_rescheduleReindex` | `long companyId` | `void` | Internal helper to reschedule pending reindex tasks. |
+| `JournalArticleReindexModelListener` | `nl.govcon.common.internal.indexer`<br /><br />`@Component` | **Extends:** `BaseModelListener`<br /><br />**Injected Dependencies:**<br />• `JournalArticleLocalService _journalArticleLocalService`<br />• `UserLocalService _userLocalService` | `_scheduleReindex` | `JournalArticle journalArticle` | `void` | Internal helper to schedule reindexing for a specific journal article instance. |
+| `JournalArticleReindexModelListener` | `nl.govcon.common.internal.indexer`<br /><br />`@Component` | **Extends:** `BaseModelListener`<br /><br />**Injected Dependencies:**<br />• `JournalArticleLocalService _journalArticleLocalService`<br />• `UserLocalService _userLocalService` | `onAfterCreate` | `JournalArticle journalArticle` | `void` | Lifecycle callback triggered after a new `JournalArticle` is created. |
+| `JournalArticleReindexModelListener` | `nl.govcon.common.internal.indexer`<br /><br />`@Component` | **Extends:** `BaseModelListener`<br /><br />**Injected Dependencies:**<br />• `JournalArticleLocalService _journalArticleLocalService`<br />• `UserLocalService _userLocalService` | `onAfterUpdate` | `JournalArticle originalJournalArticle`,<br />`JournalArticle journalArticle` | `void` | Lifecycle callback triggered after an existing `JournalArticle` is updated. |

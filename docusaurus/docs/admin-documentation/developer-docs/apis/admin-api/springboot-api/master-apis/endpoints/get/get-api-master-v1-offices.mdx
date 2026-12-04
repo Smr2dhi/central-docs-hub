@@ -1,0 +1,41 @@
+---
+id: "get-api-master-v1-offices"
+title: "GET /api/master/v1/offices"
+sidebar_position: 8
+description: "Retrieve Awarding Office master list"
+---
+
+Back to [Method Overview](./get-overview.mdx) | [API Overview](../../master-apis-overview.mdx)
+
+## Endpoints
+
+### GET `/api/master/v1/offices`
+
+Retrieves the list of awarding offices. Supports optional keyword-based searching using the specified search option (`EXACT`, `STARTS_WITH`, `ENDS_WITH`, or `CONTAINS`). If no keyword is provided, all awarding offices are returned.
+
+#### Parameters
+
+| Name | Location | Type | Required | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `keyword` | `query` | `string` | No | Search keyword for filtering awarding offices. |
+| `search_option` | `query` | `string` | No | Search option (`EXACT`, `STARTS_WITH`, `ENDS_WITH`, `CONTAINS`). |
+
+#### Response
+
+| Status | Type | Description |
+| :--- | :--- | :--- |
+| `200 OK` | `Wrapper` | Awarding office master list retrieved successfully. |
+| `500 Internal Server Error` | `string` | Internal server error. |
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "officeCode": "1234",
+      "officeName": "Sample Awarding Office"
+    }
+  ],
+  "error": null
+}
+```

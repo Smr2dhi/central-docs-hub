@@ -1,0 +1,47 @@
+---
+id: "get-analytics-settings-rest-v1-0-fields-accounts"
+title: "GET /analytics-settings-rest/v1.0/fields/accounts"
+sidebar_position: 8
+description: "Retrieve account fields for analytics settings."
+---
+
+Back to [Method Overview](./get-overview.mdx) | [API Overview](../../analyticssettingsrest-overview.mdx)
+
+## Endpoints
+
+### GET `/analytics-settings-rest/v1.0/fields/accounts`
+
+Retrieve a paginated list of account fields for analytics settings.
+
+| Property | Value |
+| :--- | :--- |
+| **Authentication** | Required (`Bearer` token) |
+| **Response Schema** | `AnalyticsSettingsRest.v1.0.PageField` |
+
+#### Query Parameters
+
+| Parameter | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `keyword` | `string` | No | Filter fields by keyword. |
+| `page` | `string` | No | Page number for pagination. |
+| `pageSize` | `string` | No | Number of items per page. |
+| `sort` | `string` | No | Sorting criteria for the results. |
+
+#### Response Example
+
+```json
+{
+  "content": [
+    {
+      "id": "field_acc_01",
+      "name": "Account Name",
+      "dataType": "STRING",
+      "category": "Standard"
+    }
+  ],
+  "page": 0,
+  "pageSize": 20,
+  "totalElements": 1,
+  "totalPages": 1
+}
+```

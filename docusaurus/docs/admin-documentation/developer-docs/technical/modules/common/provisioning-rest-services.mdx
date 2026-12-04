@@ -1,0 +1,70 @@
+---
+id: "provisioning-rest-services"
+title: "provisioning-rest-services"
+sidebar_position: 13
+description: "Documentation for provisioning-rest-services."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Module Architecture & Dependencies
+
+The `provisioning-rest-services` module provides common RESTful API endpoints for the domain layer under `modules/common/provisioning-rest-services`. It exposes enterprise account management endpoints via JAX-RS and OSGi declarative services, leveraging OpenAPI specifications for contract definition and custom security policy checks.
+
+```mermaid
+flowchart TD
+    subgraph Portal["Liferay OSGi Runtime"]
+        CFG["Configuration Files<br/>(rest-config.yaml, openapi.properties)"] --> OSGI["OSGi JAX-RS Container"]
+        API["AccountManagementResource<br/>(API Contract)"] --> IMPL["AccountManagementResourceImpl"]
+        IMPL --> SEC["LiberalPermissionChecker"]
+        OSGI --> IMPL
+    end
+    
+    subgraph Client["API Consumers"]
+        HTTP["HTTP Client"] -->|"/provisioning/account-management/account/exists/{uei}"| OSGI
+    end
+```
+
+### Analysis Summary
+
+| Metric | Value |
+| :--- | :--- |
+| Custom Class Count | 2 |
+| Generated Class Count | 8 |
+
+---
+
+## Class & Method Reference
+
+The module defines custom resource implementations and security permission handlers supporting the API contracts.
+
+| Class | Package / Annotations | Relationships (Extends / Implements / Injected Dependencies) | Method | Input Parameters | Return Type | Description & Dependencies |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `AccountManagementResourceImpl` | `provisioning.rest.services.internal.resource.v1_0`<br/>`@Component` | Extends: `BaseAccountManagementResourceImpl`<br/>Internal Dependencies: `BaseAccountManagementResourceImpl`, `AccountManagementResource` | `checkAccount` | `String uei` | `Object` | Implements account verification logic under the account management REST resource contract. |
+| `LiberalPermissionChecker` | `provisioning.rest.services.internal.security.permission`<br/>_(None)_ | Implements: `PermissionChecker`<br/>Constructor: `(User user)` | `clone` | _(none)_ | `PermissionChecker` | Clones the permission checker instance. |
+| `LiberalPermissionChecker` | `provisioning.rest.services.internal.security.permission`<br/>_(None)_ | Implements: `PermissionChecker`<br/>Constructor: `(User user)` | `getCompanyId` | _(none)_ | `long` | Returns the company identifier. |
+| `LiberalPermissionChecker` | `provisioning.rest.services.internal.security.permission`<br/>_(None)_ | Implements: `PermissionChecker`<br/>Constructor: `(User user)` | `getGuestUserRoleIds` | _(none)_ | `long[]` | Returns guest user role identifiers. |
+| `LiberalPermissionChecker` | `provisioning.rest.services.internal.security.permission`<br/>_(None)_ | Implements: `PermissionChecker`<br/>Constructor: `(User user)` | `getOwnerResourceBlockIds` | `long companyId, long groupId, String name, String actionId`<br/>`@Deprecated` | `List<Long>` | Retrieves owner resource block identifiers. |
+| `LiberalPermissionChecker` | `provisioning.rest.services.internal.security.permission`<br/>_(None)_ | Implements: `PermissionChecker`<br/>Constructor: `(User user)` | `getOwnerRoleId` | _(none)_ | `long` | Returns the owner role identifier. |
+| `LiberalPermissionChecker` | `provisioning.rest.services.internal.security.permission`<br/>_(None)_ | Implements: `PermissionChecker`<br/>Constructor: `(User user)` | `getPermissionChecksMap` | _(none)_ | `Map<Object,Object>` | Returns internal permission check mappings. |
+| `LiberalPermissionChecker` | `provisioning.rest.services.internal.security.permission`<br/>_(None)_ | Implements: `PermissionChecker`<br/>Constructor: `(User user)` | `getResourceBlockIds` | `long companyId, long groupId, long userId, String name, String actionId`<br/>`@Deprecated` | `List<Long>` | Retrieves resource block identifiers. |
+| `LiberalPermissionChecker` | `provisioning.rest.services.internal.security.permission`<br/>_(None)_ | Implements: `PermissionChecker`<br/>Constructor: `(User user)` | `getRoleIds` | `long userId, long groupId` | `long[]` | Retrieves role identifiers for a user and group. |
+| `LiberalPermissionChecker` | `provisioning.rest.services.internal.security.permission`<br/>_(None)_ | Implements: `PermissionChecker`<br/>Constructor: `(User user)` | `getUser` | _(none)_ | `User` | Returns the associated user object. |
+| `LiberalPermissionChecker` | `provisioning.rest.services.internal.security.permission`<br/>_(None)_ | Implements: `PermissionChecker`<br/>Constructor: `(User user)` | `getUserBag` | _(none)_ | `UserBag` | Returns the user bag container. |
+| `LiberalPermissionChecker` | `provisioning.rest.services.internal.security.permission`<br/>_(None)_ | Implements: `PermissionChecker`<br/>Constructor: `(User user)` | `getUserId` | _(none)_ | `long` | Returns the user identifier. |
+| `LiberalPermissionChecker` | `provisioning.rest.services.internal.security.permission`<br/>_(None)_ | Implements: `PermissionChecker`<br/>Constructor: `(User user)` | `hasOwnerPermission` | `long companyId, String name, long primKey, long ownerId, String actionId` | `boolean` | Checks whether an owner holds specific permissions. |
+
+---
+
+## Module Configurations & Embedded Frontend
+
+The module is configured via YAML and OSGi properties files defining JAX-RS application bindings and OpenAPI endpoint documentation.
+
+| File Path | File Type | Environment | Configuration Keys |
+| :--- | :--- | :--- | :--- |
+| `modules/common/provisioning-rest-services/provisioning-rest-services-impl/rest-config.yaml` | YAML | COMMON | `apiDir`, `apiPackagePath`, `application`, `application.baseURI`, `application.className`, `application.name`, `author` |
+| `modules/common/provisioning-rest-services/provisioning-rest-services-impl/rest-openapi.yaml` | YAML | COMMON | `info`, `info.description`, `info.license`, `info.license.name`, `info.license.url`, `info.title`, `info.version`, `openapi`, `paths`, `paths./provisioning/account-management/account/exists/{uei}`, `paths./provisioning/account-management/account/exists/{uei}.get`, `paths./provisioning/account-management/account/exists/{uei}.get.description`, `paths./provisioning/account-management/account/exists/{uei}.get.operationId`, `paths./provisioning/account-management/account/exists/{uei}.get.parameters`, `paths./provisioning/account-management/account/exists/{uei}.get.parameters[0].in`, `paths./provisioning/account-management/account/exists/{uei}.get.parameters[0].name`, `paths./provisioning/account-management/account/exists/{uei}.get.parameters[0].required`, `paths./provisioning/account-management/account/exists/{uei}.get.parameters[0].schema`, `paths./provisioning/account-management/account/exists/{uei}.get.parameters[0].schema.type`, `paths./provisioning/account-management/account/exists/{uei}.get.responses`, `paths./provisioning/account-management/account/exists/{uei}.get.responses.200`, `paths./provisioning/account-management/account/exists/{uei}.get.responses.200.description`, `paths./provisioning/account-management/account/exists/{uei}.get.responses.200.content`, `paths./provisioning/account-management/account/exists/{uei}.get.responses.200.content.application/json`, `paths./provisioning/account-management/account/exists/{uei}.get.responses.200.content.application/json.schema` |
+| `modules/common/provisioning-rest-services/provisioning-rest-services-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/account-management.properties` | PROPERTIES | COMMON | `api.version`, `osgi.jaxrs.application.select`, `osgi.jaxrs.resource` |
+| `modules/common/provisioning-rest-services/provisioning-rest-services-impl/src/main/resources/OSGI-INF/liferay/rest/v1_0/openapi.properties` | PROPERTIES | COMMON | `api.version`, `openapi.resource`, `openapi.resource.path`, `osgi.jaxrs.application.select`, `osgi.jaxrs.resource` |

@@ -1,0 +1,44 @@
+---
+id: "post-api-contract-v1-contract-awardees"
+title: "POST /api/contract/v1/contract-awardees"
+sidebar_position: 5
+description: "Get the list of contract awardees under a given contract vehicle program."
+---
+
+Back to [Method Overview](./post-overview.mdx) | [API Overview](../../contract-vehicle-apis-overview.mdx)
+
+## Endpoints
+
+### POST `/api/contract/v1/contract-awardees`
+
+Get the list of contract awardees under a given contract vehicle program.
+
+| Parameter | Location | Type | Required | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `program_acronym` | query | string | Yes | Program acronym to fetch awardees for |
+| `page` | query | integer(int32) | Yes | Page number |
+| `limit` | query | integer(int32) | Yes | Number of records per page |
+
+#### Response
+
+`DataList`
+
+```json
+{
+  "content": [
+    {
+      "id": "string",
+      "name": "string",
+      "acronym": "string"
+    }
+  ],
+  "page": 1,
+  "limit": 10,
+  "totalRecords": 1
+}
+```
+
+#### Error Codes
+
+- `400`: Invalid request parameters
+- `500`: Server error

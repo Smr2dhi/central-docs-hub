@@ -1,0 +1,62 @@
+---
+id: "nl-govcon-common-utilities-upgrade"
+title: "nl-govcon-common-utilities-upgrade"
+sidebar_position: 8
+description: "Documentation for nl-govcon-common-utilities-upgrade."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Module Architecture & Dependencies
+
+The `nl-govcon-common-utilities-upgrade` module handles upgrade registrations, data propagation, and object entry enforcement for GovCon360 common utilities. It integrates closely with Liferay services such as `ObjectDefinitionLocalService`, `ObjectEntryLocalService`, `CompanyLocalService`, and `UserLocalService` to ensure standard object entries and terminology are properly populated during system updates.
+
+```mermaid
+flowchart TD
+    subgraph Module["nl-govcon-common-utilities-upgrade"]
+        SR["GovConCommonUtilitiesUpgradeStepRegistrator"]
+        OE["ObjectEntriesEnsurer"]
+        ML["UtilityObjectDefinitionModelListener"]
+        UP["UpgradeGlossaryTerminologyEntries"]
+    end
+
+    subgraph Liferay["Liferay Services"]
+        ODLS["ObjectDefinitionLocalService"]
+        OELS["ObjectEntryLocalService"]
+        CLS["CompanyLocalService"]
+        ULS["UserLocalService"]
+    end
+
+    SR --> UP
+    ML --> OE
+    SR -.-> ODLS & OELS & CLS & ULS
+    OE -.-> ODLS & OELS & CLS & ULS
+    UP -.-> ODLS & OELS & CLS & ULS
+```
+
+## Class & Method Reference
+
+| Class | Package / Annotations | Relationships (Extends / Implements / Injected Dependencies) | Method | Input Parameters | Return Type | Description & Dependencies |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **GovConCommonUtilitiesUpgradeStepRegistrator** | `nl.govcon.common.utilities.upgrade.internal`<br /><br />`@Component` | **Implements:**<br />`UpgradeStepRegistrator`<br /><br />**Injected Dependencies:**<br />`CompanyLocalService _companyLocalService`<br />`ObjectDefinitionLocalService _objectDefinitionLocalService`<br />`ObjectEntryLocalService _objectEntryLocalService`<br />`UserLocalService _userLocalService` | register | `Registry registry` | `void` | Registers upgrade steps during module startup. Calls `UpgradeGlossaryTerminologyEntries`.<br /><br />*Internal Dependencies:* `nl.govcon.common.utilities.upgrade.internal.v1_0_0.UpgradeGlossaryTerminologyEntries` |
+| **ObjectEntriesEnsurer** | `nl.govcon.common.utilities.upgrade.internal.entries`<br /><br />`@Component` | **Injected Dependencies:**<br />`CompanyLocalService _companyLocalService`<br />`ObjectDefinitionLocalService _objectDefinitionLocalService`<br />`ObjectEntryLocalService _objectEntryLocalService`<br />`UserLocalService _userLocalService` | activate | — | `void` | Activates the component.<br /><br />*Annotations:* `@Activate` |
+| | | | deactivate | — | `void` | Deactivates the component.<br /><br />*Annotations:* `@Deactivate` |
+| | | | _ensureEntries | `long companyId`, `String objectDefinitionERC` | `void` | Ensures object entries exist for the given company and definition ERC. |
+| | | | _getItems | `String objectDefinitionERC` | `JSONArray` | Retrieves item definitions for the given object definition ERC. |
+| | | | _normalizeKey | `Object value` | `String` | Normalizes keys for entry matching. |
+| | | | _run | `String key`, `long companyId`, `String objectDefinitionERC`, `int attempt` | `void` | Executes the entry verification/creation attempt with retry tracking. |
+| | | | isManaged | `String objectDefinitionERC` | `boolean` | Checks if the object definition ERC is managed by this ensurer. |
+| | | | schedule | `long companyId`, `String objectDefinitionERC`, `long delaySeconds` | `void` | Schedules an entry enforcement run with a specified delay. |
+| **UtilityObjectDefinitionModelListener** | `nl.govcon.common.utilities.upgrade.internal.entries`<br /><br />`@Component` | **Extends:**<br />`BaseModelListener`<br /><br />**Injected Dependencies:**<br />`ObjectEntriesEnsurer _objectEntriesEnsurer` | _schedule | `ObjectDefinition objectDefinition` | `void` | Internal helper to schedule object entry verification upon definition changes. |
+| | | | onAfterCreate | `ObjectDefinition objectDefinition` | `void` | Model listener callback triggered after an `ObjectDefinition` is created. |
+| | | | onAfterUpdate | `ObjectDefinition originalObjectDefinition`, `ObjectDefinition objectDefinition` | `void` | Model listener callback triggered after an `ObjectDefinition` is updated.<br /><br />*Internal Dependencies:* `nl.govcon.common.utilities.upgrade.internal.entries.ObjectEntriesEnsurer` |
+| **UpgradeGlossaryTerminologyEntries** | `nl.govcon.common.utilities.upgrade.internal.v1_0_0` | **Extends:**<br />`UpgradeProcess` | Constructor | `ObjectDefinitionLocalService objectDefinitionLocalService`, `ObjectEntryLocalService objectEntryLocalService`, `CompanyLocalService companyLocalService`, `UserLocalService userLocalService` | — | Initializes the upgrade process with required Liferay services. |
+| | | | _propagateObjectEntries | `String objectDefinitionERC` | `void` | Propagates object entries for a given definition ERC across companies. |
+| | | | _propagateToCompany | `String objectDefinitionERC`, `List<ObjectEntry> sourceObjectEntries`, `long targetCompanyId` | `void` | Propagates source object entries to a specific target company. |
+| | | | doUpgrade | — | `void` | Executes the core upgrade process logic. |
+
+## Module Configurations & Embedded Frontend
+
+This module contains no embedded frontend components or external configuration files. All upgrade behavior and entry enforcement logic are managed entirely via OSGi components and declarative model listeners.

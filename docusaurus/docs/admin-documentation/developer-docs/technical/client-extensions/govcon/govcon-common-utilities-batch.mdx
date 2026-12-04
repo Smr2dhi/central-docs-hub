@@ -1,0 +1,73 @@
+---
+id: "govcon-common-utilities-batch"
+title: "govcon-common-utilities-batch"
+sidebar_position: 7
+description: "Detailed architecture and execution reference for the govcon-common-utilities-batch client extension."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Module Architecture & Deployment
+
+The `govcon-common-utilities-batch` client extension manages automated batch import pipelines, definitions, and headless server interactions for the GovCon platform. This extension packages data definitions and bulk data payloads (`batch/00-glossary`, `batch/01-terminology`, `batch/02-form`) to bootstrap structural system references upon deployment.
+
+```mermaid
+flowchart TD
+    subgraph ClientExtension["govcon-common-utilities-batch"]
+        BE["Batch Engine Definition"]
+        OA["OAuth Application Headless Server"]
+        AS["Assemble Pipelines"]
+        
+        AS -->|Loads Datasets| BE
+        OA -->|Grants Scopes| BE
+    end
+
+    subgraph TargetSystem["Liferay Headless Engine"]
+        HE["Headless Batch Engine API"]
+        BE -->|Executes Bulk Import| HE
+    end
+```
+
+### Build & Assemble Configuration
+
+| Source Path (`from`) | Target Destination (`into`) | Role & Payload Description |
+| :--- | :--- | :--- |
+| `batch/00-glossary` | `batch/00-glossary` | Contains domain-specific glossary data and structural object definitions for batch engine ingestion. |
+| `batch/01-terminology` | `batch/01-terminology` | Provides standard terminology mappings and vocabulary terms required across GovCon modules. |
+| `batch/02-form` | `batch/02-form` | Supplies form definitions and metadata schemas ingested by the headless engine during initialization. |
+
+---
+
+## Component Architecture
+
+As a batch-type client extension, `govcon-common-utilities-batch` does not expose interactive web UI components or React client extension entry points. Its architecture relies completely on asynchronous headless batch jobs and configuration descriptors.
+
+| Component / Entry Point | Props | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `govcon-common-utilities-batch` | None (Batch Service) | None | None | Registers batch definition definitions and data pipelines within the platform container. |
+| `govcon-common-utilities-batch-oauth-application` | None (OAuth Config) | None | None | Provisions headless server OAuth tokens and permissions for automated system access. |
+
+---
+
+## Functionality & Execution Workflows
+
+Execution workflows are governed by pre-configured batch pipelines and authenticated via headless server scopes.
+
+| File / Module | Function / Task | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `batch/00-glossary` | Glossary Data Ingestion | Dataset payload files | Batch Job ID / Status | `Batch Engine -> Liferay Object API` | Imports system glossary terms via automated batch execution. |
+| `batch/01-terminology` | Terminology Ingestion | Terminology records | Batch Job ID / Status | `Batch Engine -> Liferay Object API` | Imports enterprise terminology definitions. |
+| `batch/02-form` | Form Schema Ingestion | Form definition JSON | Batch Job ID / Status | `Batch Engine -> Headless Site API` | Ingests baseline form structures and field configurations. |
+
+---
+
+## API Integration, Routing & State Flow
+
+The extension communicates with platform APIs using an automated OAuth 2.0 headless server flow restricted to explicit administrative scopes.
+
+| Owner / Configuration Key | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `govcon-common-utilities-batch-oauth-application` | `POST` | `/o/oauth2/token` | Exchanges client credentials for access tokens using scopes: `Liferay.Headless.Admin.Object.everything`, `Liferay.Headless.Batch.Engine.everything`, and `Liferay.Headless.Site.everything`. Errors halt batch initialization and log authentication failures. |
+| `govcon-common-utilities-batch` | `POST` | `/o/headless-batch-engine/v1.0/...` | Submits bulk JSON/CSV datasets for asynchronous processing. Returns tracking references for monitoring execution status. |

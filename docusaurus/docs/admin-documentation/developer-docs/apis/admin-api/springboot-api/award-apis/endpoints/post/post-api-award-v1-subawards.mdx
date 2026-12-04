@@ -1,0 +1,53 @@
+---
+id: "post-api-award-v1-subawards"
+title: "POST /api/award/v1/subawards"
+sidebar_position: 2
+description: "Search subawards (PG) endpoint for the GovCon API."
+---
+
+Back to [Method Overview](./post-overview.mdx) | [API Overview](../../award-apis-overview.mdx)
+
+## Endpoints
+
+### POST `/api/award/v1/subawards`
+
+Search subawards (PG)
+
+| Property | Value |
+| :--- | :--- |
+| **Authentication** | Required (`true`) |
+| **Controller / Tag** | `Award APIs` |
+
+#### Query Parameters
+
+| Parameter | Location | Type | Required | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `page` | query | `integer(int32)` | Yes | Page number |
+| `limit` | query | `integer(int32)` | Yes | Items per page |
+
+#### Request Body Schema (`SubAwardInput`)
+
+```json
+{
+  "searchCriteria": {
+    "awardId": "string"
+  }
+}
+```
+
+#### Response Schema (`DataList`)
+
+```json
+{
+  "content": [
+    {
+      "subAwardId": "string",
+      "awardId": "string",
+      "amount": 0.00
+    }
+  ],
+  "page": 0,
+  "limit": 10,
+  "total": 1
+}
+```

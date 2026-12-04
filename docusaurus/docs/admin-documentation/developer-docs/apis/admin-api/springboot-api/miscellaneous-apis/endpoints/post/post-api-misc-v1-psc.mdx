@@ -1,0 +1,58 @@
+---
+id: "post-api-misc-v1-psc"
+title: "POST /api/misc/v1/psc"
+sidebar_position: 3
+description: "Retrieve all Product Service Code (PSC) entries with full metadata."
+---
+
+Back to [Method Overview](./post-overview.mdx) | [API Overview](../../miscellaneous-apis-overview.mdx)
+
+## Endpoints
+
+### POST `/api/misc/v1/psc`
+
+Get all PSC entries with full metadata.
+
+| Property | Value |
+| :--- | :--- |
+| **Authentication** | Required (`true`) |
+| **Base Path** | `https://nl-govcon-agency-api-qa-internal.nlproducts.net` |
+| **Request Schema** | `PscInput` |
+| **Response Schema** | `DataList` |
+
+#### Parameters
+
+| Name | Location | Type | Required | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `page` | query | integer(int32) | No | Page number for pagination |
+| `limit` | query | integer(int32) | No | Number of items per page |
+
+#### Request Body (`PscInput`)
+
+```json
+{
+  "searchCriteria": {
+    "keyword": "string"
+  }
+}
+```
+
+#### Response Example (`DataList`)
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "pscCode": "string",
+      "description": "string",
+      "metadata": {}
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 10,
+    "totalRecords": 1
+  }
+}
+```

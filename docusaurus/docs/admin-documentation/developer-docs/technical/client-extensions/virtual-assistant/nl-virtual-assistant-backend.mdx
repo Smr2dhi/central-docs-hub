@@ -1,0 +1,61 @@
+---
+id: "nl-virtual-assistant-backend"
+title: "nl-virtual-assistant-backend"
+sidebar_position: 2
+description: "Detailed architecture and configuration reference for the nl-virtual-assistant-backend client extension."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+# nl-virtual-assistant-backend
+
+## Module Architecture & Deployment
+
+The `nl-virtual-assistant-backend` extension operates as a server-side client extension configured to interface with the platform via dedicated OAuth scopes. It establishes secure service-to-service and user-agent communication channels, enabling natural language processing workflows to access object definitions, messaging threads, catalog items, and search indices without manual administrative overrides.
+
+```mermaid
+flowchart TD
+    subgraph Extension["Client Extension: nl-virtual-assistant-backend"]
+        OAuthConfig["OAuth Application User Agent Config"]
+    end
+
+    subgraph Platform["Platform Headless & Object APIs"]
+        Delivery["Headless Delivery & Commerce"]
+        Objects["Object REST APIs (Avatar, Model, Question, Setting, Message, Thread)"]
+        Search["Search & Experiences APIs"]
+    end
+
+    OAuthConfig -->|Authenticates & Authorizes| Objects
+    OAuthConfig -->|Authorizes Headless Calls| Delivery
+    OAuthConfig -->|Executes Search Queries| Search
+```
+
+## Component Architecture
+
+Since `nl-virtual-assistant-backend` is strictly an OAuth user-agent configuration extension, it does not package runtime UI components or custom Java backend modules. Its architecture is defined entirely by its authorization scopes and integration endpoints.
+
+| Component / Configuration | Type | Target System | Responsibility |
+| :--- | :--- | :--- | :--- |
+| `nl-virtual-assistant-oauth-application-user-agent` | `oAuthApplicationUserAgent` | Platform Headless & Object Layers | Grants scoped administrative and delivery permissions for virtual assistant interactions. |
+
+## Functionality & Execution Workflows
+
+Execution workflows governed by this backend extension rely on OAuth token exchange using the pre-configured permission scopes. 
+
+| File / Context | Function / Workflow | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| OAuth User Agent | Token Generation & Scoped Request Execution | Client Credentials / User Agent Context | Bearer Token with assigned scopes | Platform OAuth Provider $\rightarrow$ Headless APIs | Authorizes automated requests against object entries, messaging threads, and search indices. |
+
+## API Integration, Routing & State Flow
+
+The extension secures interactions across several functional domains via explicit OAuth scopes. The table below outlines the integrated functional areas and their associated permission boundaries.
+
+| Owner / Function | HTTP Method | Endpoint Group | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| Avatar & Model Domain | `GET`, `POST`, `PUT`, `DELETE` | `/o/c/avatars`, `/o/c/models` | Secured via `c_avatar.everything` and `c_model.everything`. Returns JSON object payloads. |
+| Messaging & Threading | `GET`, `POST`, `PUT`, `DELETE` | `/o/c/messages`, `/o/c/threads`, `/o/c/questions` | Secured via `c_message.everything`, `c_thread.everything`, and `c_question.everything`. |
+| Settings & Access Logs | `GET`, `POST`, `PUT` | `/o/c/settings`, `/o/c/accesslogs` | Secured via `c_setting.everything`, `c_scope.everything`, `c_permission.everything`, and `c_accesslog.everything`. |
+| Headless Delivery & Commerce | `GET`, `POST` | `/o/headless-delivery/*`, `/o/headless-commerce/*` | Secured via Liferay Headless Delivery, Commerce Admin/Catalog, and Order scopes. |
+| Search & Experiences | `GET`, `POST` | `/o/search-experiences/*`, `/o/portal-search/*` | Secured via Search Experiences REST and Portal Search REST scopes. |

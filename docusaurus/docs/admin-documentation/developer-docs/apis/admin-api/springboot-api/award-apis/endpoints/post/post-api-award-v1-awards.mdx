@@ -1,0 +1,61 @@
+---
+id: "post-api-award-v1-awards"
+title: "POST /api/award/v1/awards"
+sidebar_position: 7
+description: "Search awards using filters like NAICS, PSC, agency, etc."
+---
+
+Back to [Method Overview](./post-overview.mdx) | [API Overview](../../award-apis-overview.mdx)
+
+## Endpoints
+
+### POST `/api/award/v1/awards`
+
+Search awards using filters like NAICS, PSC, agency, etc.
+
+| Property | Value |
+| :--- | :--- |
+| Method | `POST` |
+| Path | `/api/award/v1/awards` |
+| Auth Required | `true` |
+| Request Schema | `AwardInput` |
+| Response Schema | `DataList` |
+
+#### Query Parameters
+
+| Name | Location | Type | Required | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `page` | `query` | `integer(int32)` | Yes | Page number |
+| `limit` | `query` | `integer(int32)` | Yes | Items per page |
+
+#### Request Example
+
+```json
+{
+  "agency": "Department of Defense",
+  "naics": "541512",
+  "psc": "R425"
+}
+```
+
+#### Response Example
+
+```json
+{
+  "total": 1,
+  "page": 1,
+  "limit": 10,
+  "items": [
+    {
+      "awardId": "AWARD-12345",
+      "agency": "Department of Defense",
+      "amount": 1500000.00
+    }
+  ]
+}
+```
+
+#### Error Codes
+
+- `400: Invalid input`
+- `500: Server error`

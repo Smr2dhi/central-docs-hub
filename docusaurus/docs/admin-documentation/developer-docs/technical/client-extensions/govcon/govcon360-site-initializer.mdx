@@ -1,0 +1,82 @@
+---
+id: "govcon360-site-initializer"
+title: "govcon360-site-initializer"
+sidebar_position: 31
+description: "Internal engineering documentation and configuration reference for the govcon360-site-initializer client extension."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Module Architecture & Deployment
+
+The `govcon360-site-initializer` client extension is located at `client-extensions/govcon/govcon360-site-initializer`. It defines a Liferay site initializer workflow along with OAuth headless server applications, instance-level settings, cookie management configs, accessibility menus, content security policy settings, sitemaps, analytics, home URL filters, and post-login provisioning rules. 
+
+During the build and packaging phase, the extension maps its source directories according to the `assemble` instructions defined in its workspace descriptor:
+
+```mermaid
+flowchart TD
+    subgraph ClientExtension["govcon360-site-initializer"]
+        Src["site-initializer/"]
+        Cfg["client-extension.yaml Configurations"]
+    end
+    subgraph Assembler["Build & Assemble Engine"]
+        Asm["assemble: from site-initializer into site-initializer"]
+    end
+    subgraph Target["Platform Deployment"]
+        TargetPlatform["Liferay Workspace / Portal Runtime"]
+    end
+
+    Src --> Asm
+    Cfg --> Asm
+    Asm --> TargetPlatform
+```
+
+### Build & Assembly Specification
+
+| Source (`from`) | Target (`into`) | Deployment Role |
+| :--- | :--- | :--- |
+| `site-initializer` | `site-initializer` | Deploys template structures, page layouts, master pages, and initial content for the Govcon 360 public portal. |
+
+---
+
+## Component Architecture
+
+As a configuration-driven client extension rather than a dynamic React/Vue frontend package, `govcon360-site-initializer` relies entirely on configuration structures managed via YAML descriptors. The component hierarchy is mapped out by its configuration definitions:
+
+| Component / Configuration Key | Type | Responsibility |
+| :--- | :--- | :--- |
+| `govcon-360-public-site-initializer` | `siteInitializer` | Provisions the Govcon 360 public site template, pages, and assets upon first boot. |
+| `govcon-360-public-site-initializer-oauth-application-headless-server` | `oAuthApplicationHeadlessServer` | Grants headless API access to the site initializer using scope `Liferay.Headless.Site.everything`. |
+| `lr-accessibility-menu-govcon-public-site-configuration` | `instanceSettings` | Configures accessibility menu options for the public site instance. |
+| `lr-cookie-banner-govcon-public-site-configuration` | `instanceSettings` | Establishes cookie banner visibility and presentation settings. |
+| `lr-cookie-consent-govcon-public-site-configuration` | `instanceSettings` | Manages cookie consent tracking and categorization parameters. |
+| `lr-cookie-preference-handling-govcon-public-site-configuration` | `instanceSettings` | Controls user preference handling rules for cookies. |
+| `lr-csp-govcon-public-site-configuration` | `instanceSettings` | Defines Content Security Policy (CSP) rules and allowed domains. |
+| `lr-sitemap-configuration` | `instanceSettings` | Sets up automated sitemap generation parameters. |
+| `lr-analytics-site-configuration` | `instanceSettings` | Configures site analytics tracking integrations. |
+| `lr-home-url-filter-configuration` | `instanceSettings` | Defines home URL redirection and filtering rules. |
+| `lr-provisioning-post-login-configuration` | `instanceSettings` | Handles automated provisioning tasks immediately following user authentication. |
+
+---
+
+## Functionality & Execution Workflows
+
+Because this extension operates as a deployment package for site initialization and platform instance settings, execution workflows are handled declaratively by the Liferay client extension framework.
+
+| File / Context | Function / Hook | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `client-extension.yaml` | `siteInitializer` Execution | Site Template Payload | Initialized Site Instance | `site-initializer/` -> Portal Core | Provisions site structure, pages, fragments, and display pages on target portal. |
+| `client-extension.yaml` | OAuth Server Provisioning | Headless Scopes (`Liferay.Headless.Site.everything`) | Registered OAuth Client | Extension Bootstrap -> OAuth Registry | Authenticates headless operations against the site management APIs. |
+| `client-extension.yaml` | Instance Settings Applier | Configuration Keys & Values | Runtime OSGi Configurations | Extension Bootstrap -> Config Admin | Applies site-wide cookie, CSP, accessibility, and routing configurations. |
+
+---
+
+## API Integration, Routing & State Flow
+
+The extension integrates directly with Liferay Headless APIs via its configured OAuth headless server application.
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `govcon-360-public-site-initializer-oauth-application-headless-server` | `POST` / `GET` | `/o/headless-admin-site/v1.0/*` | Uses scope `Liferay.Headless.Site.everything` to provision sites, pages, and asset libraries programmatically during initialization. |

@@ -1,0 +1,65 @@
+---
+id: "post-api-vendor-v1-people"
+title: "POST /api/vendor/v1/people"
+sidebar_position: 5
+description: "Create or retrieve vendor people and contact data."
+---
+
+Back to [Method Overview](./post-overview.mdx) | [API Overview](../../vendor-apis-overview.mdx)
+
+| Property | Value |
+| :--- | :--- |
+| Deployed as | GovCon API |
+| Endpoints | 1 |
+| Base path | `https://nl-govcon-agency-api-qa-internal.nlproducts.net` |
+
+## Endpoints
+
+### POST `/api/vendor/v1/people`
+
+Get Vendors people data
+
+**Authentication:** Required (`Bearer` token)
+
+#### Query Parameters
+
+| Parameter | Location | Type | Required | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `page` | query | integer(int32) | Yes | Page number (0-based) |
+| `limit` | query | integer(int32) | Yes | Items per page |
+
+#### Request Body (`PeopleSearchCriteria`)
+
+```json
+{
+  "vendorId": "string",
+  "name": "string",
+  "email": "string"
+}
+```
+
+#### Response (`DataList`)
+
+```json
+{
+  "content": [
+    {
+      "id": "string",
+      "firstName": "string",
+      "lastName": "string",
+      "email": "string",
+      "phone": "string"
+    }
+  ],
+  "page": 0,
+  "limit": 10,
+  "totalElements": 1
+}
+```
+
+#### Error Codes
+
+| Status Code | Description |
+| :--- | :--- |
+| `400` | Invalid input parameters |
+| `500` | Internal server error |

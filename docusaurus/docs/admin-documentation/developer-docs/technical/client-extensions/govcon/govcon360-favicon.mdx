@@ -1,0 +1,66 @@
+---
+id: "govcon360-favicon"
+title: "govcon360-favicon"
+sidebar_position: 28
+description: "Detailed internal documentation for the govcon360-favicon client extension."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Overview & Architectural Context
+
+The `govcon360-favicon` client extension is a specialized static asset delivery module within the `client-extensions/govcon/govcon360-favicon` path. It is responsible for supplying custom theme favicon assets to the Govcon platform architecture.
+
+```mermaid
+flowchart TD
+    subgraph ClientExtensions["Client Extensions Pipeline"]
+        Ext["govcon360-favicon"] --> Assets["assets/"]
+    end
+    subgraph BuildPipeline["Build & Assemble Engine"]
+        Assets -->|"assemble: from assets into static"| Static["static/"]
+    end
+    subgraph Portal["Govcon Portal Platform"]
+        Static --> PortalRuntime["Platform Runtime / Theme Engine"]
+    end
+```
+
+## Module Architecture & Deployment
+
+The table below outlines the build-time orchestration, directory layout, and deployment descriptors associated with the `govcon360-favicon` extension.
+
+| Property / Parameter | Value | Description |
+| :--- | :--- | :--- |
+| **Extension Name** | `govcon360-favicon` | Unique identifier for the client extension package. |
+| **Extension Path** | `client-extensions/govcon/govcon360-favicon` | Relative repository path to the extension source. |
+| **Domain** | `govcon` | Platform domain namespace owning this client extension. |
+| **Category** | `client-extensions-detail` | Classification within the documentation metadata catalog. |
+| **Assemble Source** | `assets` | Source directory containing raw favicon files. |
+| **Assemble Target** | `static` | Destination directory utilized during build assembly. |
+
+## Module Configurations
+
+The configuration entries defined for `govcon360-favicon` govern its runtime binding and capability mapping inside the target platform.
+
+| Configuration Key | Configuration Name | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `govcon360-favicon` | `Govcon360 Favicon` | `themeFavicon` | Declares the extension type as a theme favicon provider, binding visual branding assets to the portal theme layout engine. |
+
+## Component Architecture
+
+:::note[Component Analysis]
+No frontend components, JSX elements, React hooks, or UI templates were detected in this static asset client extension.
+:::
+
+## Functionality & Execution Workflows
+
+:::note[Workflow Analysis]
+No active script functions, custom hooks, or runtime routines were detected. This module operates strictly via build-time asset assembly (`assets` mapped into `static`).
+:::
+
+## API Integration, Routing & State Flow
+
+:::note[API & Routing Analysis]
+No network requests, REST endpoints, GraphQL queries, custom routing rules, or state management providers are registered within this client extension.
+:::

@@ -1,0 +1,9 @@
+{
+  "label": "Vehicle",
+  "position": 23,
+  "link": {
+    "type": "generated-index",
+    "title": "Vehicle",
+    "description": "Vehicle guides."
+  }
+}

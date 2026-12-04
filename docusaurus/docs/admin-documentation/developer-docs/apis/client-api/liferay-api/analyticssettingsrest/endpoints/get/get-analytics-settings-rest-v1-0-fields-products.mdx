@@ -1,0 +1,48 @@
+---
+id: "get-analytics-settings-rest-v1-0-fields-products"
+title: "GET /analytics-settings-rest/v1.0/fields/products"
+sidebar_position: 11
+description: "Retrieve a paginated list of product analytics fields via GET /analytics-settings-rest/v1.0/fields/products."
+---
+
+Back to [Method Overview](./get-overview.mdx) | [API Overview](../../analyticssettingsrest-overview.mdx)
+
+## Endpoints
+
+### GET `/analytics-settings-rest/v1.0/fields/products`
+
+Retrieve a paginated list of product analytics fields.
+
+| Property | Value |
+| :--- | :--- |
+| **Authentication** | Required (`true`) |
+| **Controller / Tag** | `AnalyticsSettingsRest` |
+| **Response Schema** | `AnalyticsSettingsRest.v1.0.PageField` |
+
+#### Parameters
+
+| Name | Location | Type | Required | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `keyword` | `query` | `string` | No | Filter fields by keyword |
+| `page` | `query` | `string` | No | Page number for pagination |
+| `pageSize` | `query` | `string` | No | Number of items per page |
+| `sort` | `query` | `string` | No | Sorting criteria |
+
+#### Response
+
+```json
+{
+  "content": [
+    {
+      "fieldId": "string",
+      "name": "string",
+      "displayName": "string",
+      "dataType": "string"
+    }
+  ],
+  "page": 0,
+  "pageSize": 20,
+  "totalElements": 1,
+  "totalPages": 1
+}
+```

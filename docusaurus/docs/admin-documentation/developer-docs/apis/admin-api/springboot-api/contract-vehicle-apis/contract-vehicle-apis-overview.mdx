@@ -1,0 +1,58 @@
+---
+id: "contract-vehicle-apis-overview"
+title: "Contract Vehicle APIs Overview"
+sidebar_position: 1
+description: "Overview and architectural details for the Contract Vehicle APIs."
+---
+
+| Property | Value |
+| :--- | :--- |
+| Deployed as | `GovCon API` |
+| Endpoints | `11` |
+| Base path | `https://nl-govcon-agency-api-qa-internal.nlproducts.net` |
+
+## Architecture
+
+```mermaid
+flowchart TD
+    subgraph Client["Caller / Client"]
+        C["API Consumer"]
+    end
+
+    subgraph Gateway["Gateway & Security"]
+        GW["API Gateway / Auth Engine"]
+    end
+
+    subgraph Controller["Contract Vehicle Module"]
+        CTRL["Contract Controller"]
+    end
+
+    subgraph Database["Data Layer"]
+        DB[("Contract Database")]
+    end
+
+    C -->|"HTTP Request (Bearer Token)"| GW
+    GW -->|"Authenticates & Forwards"| CTRL
+    CTRL -->|"Queries"| DB
+    DB -->|"Returns Data"| CTRL
+    CTRL -->|"HTTP Response"| C
+```
+
+## Configuration
+
+- **Base URL**: `https://nl-govcon-agency-api-qa-internal.nlproducts.net`
+- **Authentication**: Required (`auth_required: true`)
+- **Headers**: Standard authorization headers including bearer tokens are required for all requests.
+
+## Data
+
+- **Schemas Referenced**:
+  - `DataList`
+  - `IDVGroupInput`
+  - `ContractVehicleInput`
+  - `Wrapper`
+
+## Method Overviews
+
+- [GET Overview](./endpoints/get/get-overview.mdx)
+- [POST Overview](./endpoints/post/post-overview.mdx)

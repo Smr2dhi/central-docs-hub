@@ -1,0 +1,69 @@
+---
+id: "post-api-award-v1-psc-summary"
+title: "POST /api/award/v1/psc-summary"
+sidebar_position: 5
+description: "Retrieve Product Service Code (PSC) summary data for a specified recipient via UEI."
+---
+
+Back to [Method Overview](./post-overview.mdx) | [API Overview](../../award-apis-overview.mdx)
+
+| Property | Value |
+| :--- | :--- |
+| Base path | `https://nl-govcon-agency-api-qa-internal.nlproducts.net` |
+| Endpoints | 1 |
+
+## Endpoints
+
+### POST `/api/award/v1/psc-summary`
+
+Get PSC summary for a recipient.
+
+- **Authentication Required:** `true`
+
+#### Query Parameters
+
+| Name | Location | Type | Required | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `uei` | `query` | `string` | **Yes** | Recipient UEI |
+| `page` | `query` | `integer(int32)` | No | Page number for pagination |
+| `limit` | `query` | `integer(int32)` | No | Number of records to return per page |
+
+#### Request Body
+
+- **Schema:** `Psc`
+
+```json
+{
+  "pscCodes": [
+    "string"
+  ]
+}
+```
+
+#### Response
+
+- **Schema:** `DataList`
+
+```json
+{
+  "data": [
+    {
+      "pscCode": "string",
+      "pscDescription": "string",
+      "totalObligation": 0,
+      "awardCount": 0
+    }
+  ],
+  "page": 1,
+  "limit": 10,
+  "totalRecords": 1
+}
+```
+
+#### Error Codes
+
+| Status Code | Description |
+| :--- | :--- |
+| `400` | Bad Request - Missing or invalid `uei` parameter. |
+| `401` | Unauthorized - Authentication token is missing or invalid. |
+| `500` | Internal Server Error - An unexpected error occurred on the server. |

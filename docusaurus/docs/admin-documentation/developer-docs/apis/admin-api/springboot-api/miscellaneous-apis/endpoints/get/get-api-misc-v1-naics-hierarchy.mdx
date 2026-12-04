@@ -1,0 +1,54 @@
+---
+id: "get-api-misc-v1-naics-hierarchy"
+title: "GET /api/misc/v1/naics/hierarchy"
+sidebar_position: 5
+description: "Retrieve the full NAICS hierarchy (ancestors) and immediate children for a given NAICS code."
+---
+
+Back to [Method Overview](./get-overview.mdx) | [API Overview](../../miscellaneous-apis-overview.mdx)
+
+## `GET /api/misc/v1/naics/hierarchy`
+
+Returns the full hierarchy (ancestors) for a given NAICS code, along with the immediate children.
+
+- **Base Path**: `https://nl-govcon-agency-api-qa-internal.nlproducts.net`
+- **API Group**: Miscellaneous APIs
+- **Authentication**: Required (`auth_required: true`)
+
+### Parameters
+
+| Name | Location | Type | Required | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `naicsCode` | `query` | `string` | Yes | NAICS code for which to fetch hierarchy. |
+| `page` | `query` | `integer(int32)` | No | Page number for paginated results. |
+| `limit` | `query` | `integer(int32)` | No | Maximum number of items to return per page. |
+
+### Request Body
+
+This `GET` endpoint does not accept a request body.
+
+### Response
+
+- **Schema**: `DataList`
+
+```json
+{
+  "data": [
+    {
+      "naicsCode": "54",
+      "title": "Professional, Scientific, and Technical Services",
+      "level": "Sector"
+    }
+  ],
+  "page": 1,
+  "limit": 20,
+  "total": 1
+}
+```
+
+### Error Codes
+
+| Status Code | Description |
+| :--- | :--- |
+| `400` | Missing or invalid NAICS code |
+| `500` | Internal server error |

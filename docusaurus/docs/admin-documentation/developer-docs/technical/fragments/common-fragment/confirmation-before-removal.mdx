@@ -1,0 +1,63 @@
+---
+id: "confirmation-before-removal"
+title: "Confirmation Before Removal"
+sidebar_position: 7
+description: "Engineering documentation for the confirmation-before-removal fragment in the common-fragment collection."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+# Confirmation Before Removal
+
+## Module Architecture & Deployment
+
+The `confirmation-before-removal` fragment belongs to the `common-fragment` collection and implements a reusable deletion verification pattern. The module is packaged as an isolated frontend fragment containing configuration descriptors, styling definitions, an HTML entry point, and JavaScript execution logic.
+
+```mermaid
+flowchart TD
+    subgraph Fragment["Confirmation Before Removal Fragment"]
+        CFG["configuration.json"] --> DESC["fragment.json"]
+        DESC --> HTML["index.html"]
+        HTML --> JS["index.js"]
+        JS --> CSS["index.css"]
+    end
+    JS --> EXT["$.confirm Library"]
+```
+
+### File Roles & Folder Inventory
+
+| File Path | Role / Purpose |
+| :--- | :--- |
+| `fragments/common-fragment/confirmation-before-removal/configuration.json` | Fragment configuration properties and default settings. |
+| `fragments/common-fragment/confirmation-before-removal/fragment.json` | Fragment metadata, deployment descriptor, and asset bindings. |
+| `fragments/common-fragment/confirmation-before-removal/index.css` | Stylesheet governing the layout and visual presentation of the confirmation prompt. |
+| `fragments/common-fragment/confirmation-before-removal/index.html` | DOM markup structure for the fragment template. |
+| `fragments/common-fragment/confirmation-before-removal/index.js` | Execution logic containing confirmation handlers and UI actions. |
+
+---
+
+## Component Architecture
+
+| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `confirmation-before-removal` (`fragment.json`) | None (Config-driven) | None | DOM nodes defined in `index.html` | Encapsulates the UI template and logic for intercepting destructive actions with a confirmation dialog. |
+
+---
+
+## Functionality & Execution Workflows
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `fragments/common-fragment/confirmation-before-removal/index.js` | `confirmBeforeRemoval` | `content`, `confirmAction` | Unspecified / Dialog instance | `$.confirm` <br/> *Flow:* `$.confirm({ title: 'Confirm Deletion', content: content, // Dynamic content passed as parameter buttons: { con` | Initializes a confirmation dialog wrapper using dynamic content and binds actions to confirmation events. |
+| `fragments/common-fragment/confirmation-before-removal/index.js` | `action` | None | Result of `confirmAction()` | `confirmAction` <br/> *Flow:* `return confirmAction()` | Executes the callback action assigned upon successful confirmation. |
+| `fragments/common-fragment/confirmation-before-removal/index.js` | `action` | None | Unspecified | None <br/> *Flow:* None detected | Secondary action or event handler hook within the fragment scope. |
+
+---
+
+## API Integration, Routing & State Flow
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `confirmBeforeRemoval` (`index.js`) | Client-side UI | N/A (UI Interception) | Intercepts local execution flows to verify intent prior to firing downstream API delete requests. |

@@ -1,0 +1,66 @@
+---
+id: "nirvanalogic-favicon"
+title: "nirvanalogic-favicon"
+sidebar_position: 2
+description: "Detailed architecture and assembly configuration for the nirvanalogic-favicon client extension."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Architectural Overview
+
+The `nirvanalogic-favicon` client extension serves as the static asset delivery mechanism for brand iconography within the NirvanaLogic portal architecture. Located under `client-extensions/nirvanalogic/nirvanalogic-favicon`, this extension encapsulates theme assets and maps them directly into the runtime environment's static distribution path during the workspace assembly phase.
+
+```mermaid
+flowchart TD
+    subgraph Portal["NirvanaLogic Portal"]
+        CFG["Theme Configuration (nirvanalogic-favicon)"] -->|registers| ASSET["Static Favicon Assets"]
+    end
+    subgraph Build["Assembly Pipeline"]
+        SRC["assets Directory"] -->|assembles from| ASSET
+        ASSET -->|into| DST["static Directory"]
+    end
+```
+
+## Module Architecture & Deployment
+
+The extension operates via declarative assembly rules defined in its client extension descriptor. It relies on standard asset packaging without requiring complex backend bindings or dynamic frontend execution loops.
+
+### Summary Metrics
+
+| Metric | Value |
+| :--- | :--- |
+| Configurations | 1 |
+| Assembly Rules | 1 |
+
+### Assembly & Asset Mapping Reference
+
+| Extension Name | Path | Configuration Key | Asset Source (`from`) | Target Destination (`into`) |
+| :--- | :--- | :--- | :--- | :--- |
+| `nirvanalogic-favicon` | `client-extensions/nirvanalogic/nirvanalogic-favicon` | `nirvanalogic-favicon` | `assets` | `static` |
+
+## Component Architecture
+
+Because `nirvanalogic-favicon` is a pure static asset client extension rather than an active React component or functional module, it contains no explicit component hierarchy, state hooks, or runtime DOM nodes. Its sole responsibility is asset injection and theme-level binding.
+
+| Component / Asset Group | Props | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `nirvanalogic-favicon` (Assets) | None | None | None | Bundling and projecting raw image assets (`.ico`, `.png`, or `.svg`) into the platform static directory. |
+
+## Functionality & Execution Workflows
+
+No custom functions, executable scripts, or asynchronous hooks are implemented within this repository path. The processing of `nirvanalogic-favicon` is handled entirely by the build-time assembly engine using the declared file mapping.
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| *N/A* | *N/A* | *N/A* | *N/A* | *N/A* | No functions, components, hooks, API calls or exports were detected. Assets are processed purely via static file copy operations during the assemble phase. |
+
+## API Integration, Routing & State Flow
+
+As a static asset packaging extension, `nirvanalogic-favicon` does not initiate outbound HTTP requests, maintain client-side routing state, or interact with backend service endpoints. 
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| *None* | *None* | *None* | *Client extension operates strictly at the static file level without runtime API interaction.* |

@@ -1,0 +1,60 @@
+---
+id: "get-api-master-v1-business-type"
+title: "GET /api/master/v1/business-type"
+sidebar_position: 16
+description: "Retrieve Business Type master list via GET /api/master/v1/business-type."
+---
+
+Back to [Method Overview](./get-overview.mdx) | [API Overview](../../master-apis-overview.mdx)
+
+| Property | Value |
+| :--- | :--- |
+| Deployed as | GovCon API |
+| Endpoints | 1 |
+| Base path | `https://nl-govcon-agency-api-qa-internal.nlproducts.net` |
+
+## Endpoints
+
+### GET `/api/master/v1/business-type`
+
+Retrieves the list of business types. Supports optional keyword-based searching using the specified search option (`EXACT`, `STARTS_WITH`, `ENDS_WITH`, or `CONTAINS`). If no keyword is provided, all business types are returned.
+
+#### Authentication
+`Bearer Token` (Required)
+
+#### Parameters
+
+| Name | Location | Type | Required | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `keyword` | query | string | No | Search term to filter business types. |
+| `search_option` | query | string | No | Search option (`EXACT`, `STARTS_WITH`, `ENDS_WITH`, `CONTAINS`). |
+
+#### Response
+
+`200 OK` - Returns a `Wrapper` schema containing the list of business types.
+
+```json
+{
+  "success": true,
+  "status": 200,
+  "message": "Business types retrieved successfully",
+  "data": [
+    {
+      "id": "BT-001",
+      "name": "Small Business",
+      "code": "SB"
+    },
+    {
+      "id": "BT-002",
+      "name": "Woman-Owned Small Business",
+      "code": "WOSB"
+    }
+  ]
+}
+```
+
+#### Error Codes
+
+| Status Code | Description |
+| :--- | :--- |
+| `500` | Internal server error |

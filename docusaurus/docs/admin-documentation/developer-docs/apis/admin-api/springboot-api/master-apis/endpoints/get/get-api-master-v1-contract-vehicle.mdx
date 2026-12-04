@@ -1,0 +1,53 @@
+---
+id: "get-api-master-v1-contract-vehicle"
+title: "GET /api/master/v1/contract-vehicle"
+sidebar_position: 11
+description: "Retrieve Contract Vehicle master list endpoint reference for GovCon360."
+---
+
+Back to [Method Overview](./get-overview.mdx) | [API Overview](../../master-apis-overview.mdx)
+
+Retrieves the list of contract vehicles. Supports optional keyword-based searching using the specified search option (`EXACT`, `STARTS_WITH`, `ENDS_WITH`, or `CONTAINS`). If no keyword is provided, all contract vehicles are returned.
+
+| Property | Value |
+| :--- | :--- |
+| **Method** | `GET` |
+| **Path** | `/api/master/v1/contract-vehicle` |
+| **Authentication** | Required (`true`) |
+| **Controller** | `Master APIs` |
+| **Response Schema** | `Wrapper` |
+
+### Parameters
+
+| Name | Location | Type | Required | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `keyword` | query | string | No | Search keyword string to filter contract vehicles. |
+| `search_option` | query | string | No | Search matching mode (`EXACT`, `STARTS_WITH`, `ENDS_WITH`, `CONTAINS`). |
+
+### Response Example
+
+```json
+{
+  "success": true,
+  "status": 200,
+  "message": "Contract vehicles retrieved successfully",
+  "data": [
+    {
+      "id": "cv-001",
+      "name": "SEWP V",
+      "agency": "NASA"
+    },
+    {
+      "id": "cv-002",
+      "name": "Alliant 2",
+      "agency": "GSA"
+    }
+  ]
+}
+```
+
+### Error Codes
+
+| Code | Description |
+| :--- | :--- |
+| `500` | Internal server error |

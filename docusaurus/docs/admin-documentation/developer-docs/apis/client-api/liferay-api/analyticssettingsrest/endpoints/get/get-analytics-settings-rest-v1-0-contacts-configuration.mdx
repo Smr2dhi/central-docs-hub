@@ -1,0 +1,43 @@
+---
+id: "get-analytics-settings-rest-v1-0-contacts-configuration"
+title: "GET /analytics-settings-rest/v1.0/contacts/configuration"
+sidebar_position: 5
+description: "Retrieve the contact configuration settings for AnalyticsSettingsRest v1.0."
+---
+
+Back to [Method Overview](./get-overview.mdx) | [API Overview](../../analyticssettingsrest-overview.mdx)
+
+### GET `/analytics-settings-rest/v1.0/contacts/configuration`
+
+Retrieves the contact configuration (`AnalyticsSettingsRest.v1.0.ContactConfiguration`) for the Analytics Settings REST API.
+
+- **Base path:** `https://asponte-stg.nlproducts.net/o`
+- **Full URL:** `https://asponte-stg.nlproducts.net/o/analytics-settings-rest/v1.0/contacts/configuration`
+- **Tag / Controller:** `AnalyticsSettingsRest`
+- **Authentication:** Required (`auth_required: true`)
+
+#### Parameters
+
+This endpoint does not define any path, query, or header parameters beyond standard authentication headers.
+
+#### Request Body
+
+Not applicable (`GET` requests do not accept a request body).
+
+#### Response
+
+- **Status:** `200 OK`
+- **Schema:** `AnalyticsSettingsRest.v1.0.ContactConfiguration`
+
+```json
+{}
+```
+
+#### Error Codes
+
+| Status Code | Description |
+| :--- | :--- |
+| `401` | Unauthorized — authentication credentials are missing or invalid. |
+| `403` | Forbidden — the authenticated caller does not have permission to access this resource. |
+| `404` | Not Found — the requested resource could not be found. |
+| `500` | Internal Server Error — an unexpected error occurred on the server. |

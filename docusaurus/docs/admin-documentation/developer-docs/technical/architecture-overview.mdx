@@ -1,0 +1,76 @@
+---
+id: "architecture-overview"
+title: "Architecture and Repository Overview"
+sidebar_position: 2
+description: "Documentation for Architecture and Repository Overview."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Repository Architecture & Overview
+
+This document provides a Principal Systems Architect reference for the `azure-source-code` repository. The workspace is structured around a Liferay Workspace pattern, orchestrating OSGi backend modules, client extensions, page fragments, and shared npm packages (`@azure/sdk` and `@azure/ui`).
+
+```mermaid
+flowchart TD
+    subgraph Workspace["Liferay Workspace (azure-source-code)"]
+        BE["OSGi Modules (/modules)"]
+        CE["Client Extensions (/client-extensions)"]
+        FR["Fragments (/fragments)"]
+        
+        subgraph Shared["Shared Packages"]
+            SDK["packages/sdk"]
+            UI["packages/ui"]
+            ESLINT["packages/eslint"]
+        end
+    end
+
+    BE --> DB[("Liferay Portal / DB")]
+    CE --> SDK
+    CE --> UI
+    FR --> UI
+    SDK --> LiferayAPI["Liferay Headless & JSONWS APIs"]
+    UI --> LiferayAPI
+```
+
+### Top-Level Directory Classification
+
+| Directory | Responsibility / Role | Primary Technologies | Build & Config Files |
+| :--- | :--- | :--- | :--- |
+| `modules/` | OSGi backend modules providing server-side logic, portlets, and services. | Java, OSGi, BND | `bnd.bnd`, `build.gradle` |
+| `client-extensions/` | Frontend and integration client extensions deployed to Liferay. | JavaScript, TypeScript, HTML, CSS | `client-extension.yaml` |
+| `fragments/` | Site builder fragment collections for visual page composition. | HTML, CSS, JSON, JavaScript | `fragment.json` |
+| `packages/sdk/` | Core JavaScript SDK wrapping Liferay Headless APIs, Object services, and fetch utilities. | JavaScript, Vite | `package.json`, `vite.config.js` |
+| `packages/ui/` | Reusable React component library, form builder/viewer, and data table components. | React, Material-UI, ClayUI, Vite | `package.json`, `vite.config.js` |
+| `packages/eslint/` | Shared linting configurations and rules across frontend packages. | JavaScript, ESLint | `package.json` |
+| `configs/` | Environment-specific deployment and server configurations. | Properties, YAML, JSON | Configuration descriptors |
+
+---
+
+## Repository Analysis Summary
+
+| Analysis Summary Metric | Count |
+| :--- | :--- |
+| Frontend Files | 61 |
+| Frontend Modules | 6 |
+| Osgi Modules | 81 |
+| Total Modules | 106 |
+| Client Extensions | 43 |
+| Fragment Collections | 13 |
+
+---
+
+## Backend & Frontend Integration
+
+The architecture separates server-side OSGi bundles from decoupled frontend applications and extensions:
+- **`packages/sdk`**: Communicates with Liferay REST endpoints (`/o/headless-delivery/`, `/o/object-admin/`, `/o/headless-admin-user/`) using `Liferay.Util.fetch` and OAuth2 clients.
+- **`packages/ui`**: Consumes the SDK and provides higher-level widgets, data tables, and React Form Builder integrations.
+- **Client Extensions & Fragments**: Consume the shared packages to render dynamic UI inside Liferay pages without heavy server-side coupling.
+
+---
+
+## Build & Environment Configuration
+
+The repository uses Gradle for Java/OSGi dependency resolution and Vite for bundling frontend shared packages. Environment settings are isolated within the `configs/` directory, allowing modular deployments across different Liferay portal stages.

@@ -1,0 +1,72 @@
+---
+id: "add-as-account-relationship"
+title: "Add As Account Relationship"
+sidebar_position: 4
+description: "Documentation for Add As Account Relationship."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Module Architecture & Deployment
+
+The `add-as-account-relationship` fragment belongs to the `govcon-market-intelligence` collection. It handles account relationship mappings within the portal interface via dynamic client-side scripting and REST integrations.
+
+```mermaid
+flowchart TD
+    subgraph Fragment["add-as-account-relationship Fragment"]
+        UI["index.html"] --> JS["index.js"]
+        CSS["index.css"] --> UI
+        CFG["configuration.json & fragment.json"] --> UI
+    end
+    
+    subgraph Endpoints["Backend REST Services"]
+        API1["/o/nl-account-relationship/v1.0/account-relationships/search"]
+        API2["/o/nl-account-relationship/v1.0/account-relationships"]
+    end
+
+    JS -->|POST search| API1
+    JS -->|POST save| API2
+```
+
+### Folder Files & Roles
+
+| File Name | Role / Description |
+| :--- | :--- |
+| `index.js` | Core client-side logic managing modals, form checks, UI state, and REST API interactions. |
+| `index.html` | Markup structure for the account relationship modal and trigger elements. |
+| `index.css` | Styling rules for the fragment UI and relationship state indicators (`.account-added`). |
+| `fragment.json` | Fragment metadata descriptor. |
+| `configuration.json` | Fragment configuration schema and options. |
+
+---
+
+## Component Architecture
+
+| Component / File | Props | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `fragments/govcon-market-intelligence/add-as-account-relationship/index.js` | None (DOM-based) | Modal visibility states, DOM input selections | None (Vanilla JS DOM manipulation) | Manages account relationship association, validation, search queries, and persistence. |
+
+---
+
+## Functionality & Execution Workflows
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `index.js` | `syncSaveButton` | None | Void | `document.querySelector` | Synchronizes the primary save button state based on selected input checkboxes. |
+| `index.js` | `initAddAccountModal` | None | Void | `document.getElementById`, `querySelectorAll`, `syncSaveButton` | Initializes the add account modal element and attaches change handlers. |
+| `index.js` | `refreshGridIcons` | `refs` | Void | `$(document).trigger`, `$` | Triggers grid icon refresh events with optional reference data. |
+| `index.js` | `markAnchorAsAdded` | `anchor` | Void | `anchor.removeAttribute`, `anchor.classList.add` | Removes inline click handlers and applies `.account-added` styling to processed anchors. |
+| `index.js` | `closeModalAndReset` | None | Void | `window.addAccountModal.hide` | Hides the active add account modal window. |
+| `index.js` | `addAsAccount` | `el` | Void | `el.classList.contains`, `el.querySelector`, `querySelectorAll`, `relationships.forEach`, `syncSaveButton`, `window.addAccountModal.show` | Prepares and opens the account modal for a selected target element. |
+| `index.js` | `saveAccountRelationship` | None (Async) | Promise&lt;Void> | `Array.from`, `document.querySelectorAll`, `toastr.warning`, `fetch`, `JSON.stringify`, `console.error`, `searchResponse.text`, `searchResponse.json` | Validates selected checkboxes, queries existing relationships, and posts new account relationships. |
+
+---
+
+## API Integration, Routing & State Flow
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `saveAccountRelationship` | POST | `/o/nl-account-relationship/v1.0/account-relationships/search` | **Request Body:** `JSON.stringify({ accountTypeReference: [payload.accountTypeReference] })`<br/>**Error Handling:** `try/catch` block logging failures via `console.error`. |
+| `saveAccountRelationship` | POST | `/o/nl-account-relationship/v1.0/account-relationships` | **Request Body:** `JSON.stringify(payload)`<br/>**Error Handling:** `try/catch` block with toast warnings and console error reporting. |

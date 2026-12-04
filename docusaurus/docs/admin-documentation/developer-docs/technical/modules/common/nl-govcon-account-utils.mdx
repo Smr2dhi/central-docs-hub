@@ -1,0 +1,131 @@
+---
+id: "nl-govcon-account-utils"
+title: "nl-govcon-account-utils"
+sidebar_position: 4
+description: "Documentation for nl-govcon-account-utils."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Module Architecture & Dependencies
+
+The `nl-govcon-account-utils` module serves as a foundational shared utility library within the common domain (`modules/common/nl-govcon-account-utils`). It provides core infrastructure for user account resolution, authorization checking, and dynamic object entry querying against Liferay's persistence layer.
+
+### System Interaction & Dependency Graph
+
+```mermaid
+flowchart TD
+    subgraph Portal["Liferay Platform Services"]
+        ULS["UserLocalService"]
+        RLS["RoleLocalService"]
+        AELS["AccountEntryLocalService"]
+        OELS["ObjectEntryLocalService"]
+    end
+
+    subgraph AccountUtilsModule["modules/common/nl-govcon-account-utils"]
+        AU["AccountUtils"]
+        AAC["AccountAccessChecker"]
+        ISAR["InternalStaffAccountResolver"]
+        LOEQ["LocalObjectEntryQuery"]
+        DTO["AccessRequest / AccessResult / MatchPolicy"]
+    end
+
+    AU --> AAC
+    AU --> ISAR
+    AAC --> ULS
+    AAC --> RLS
+    AAC --> AELS
+    ISAR --> AELS
+    ISAR --> OELS
+    ISAR --> AAC
+    LOEQ --> OELS
+    LOEQ --> ULS
+    AAC --> DTO
+```
+
+### Module Summary
+
+| Metric | Count |
+| :--- | :--- |
+| Custom Class Count | 8 |
+| Generated Class Count | 0 |
+
+---
+
+## Class & Method Reference
+
+The module implements 8 custom classes and records handling access evaluation, entity resolution, and querying.
+
+| Class | Package / Annotations | Relationships (Extends / Implements / Injected Dependencies) | Method | Input Parameters | Return Type | Description & Dependencies |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `AccountAccessChecker` | `nl.govcon.account.internal`<br/>`@Component` | **Injected:** `RoleLocalService _roleLocalService`, `UserLocalService _userLocalService`, `AccountEntryLocalService _accountEntryLocalService`<br/>**Internal Deps:** `nl.govcon.account.AccountUtils`, `nl.govcon.account.dto.AccessRequest`, `nl.govcon.account.dto.AccessResult` | `_evaluateConfiguredRoles` | `User user`, `Long accountId`, `AccessRequest request` | `AccessResult` | Evaluates configured role permissions against user context. |
+| `AccountAccessChecker` | `nl.govcon.account.internal`<br/>`@Component` | Same as above | `_hasMatchingBypassRole` | `User user`, `Long businessAccountId`, `Collection<String> bypassRoles` | `boolean` | Checks if user possesses matching administrative bypass role. |
+| `AccountAccessChecker` | `nl.govcon.account.internal`<br/>`@Component` | Same as above | `_hasRegularRole` | `User user`, `String roleName` | `boolean` | Verifies standard role assignment. |
+| `AccountAccessChecker` | `nl.govcon.account.internal`<br/>`@Component` | Same as above | `_hasRole` | `User user`, `String roleName` | `boolean` | Low-level role assignment checker. |
+| `AccountAccessChecker` | `nl.govcon.account.internal`<br/>`@Component` | Same as above | `_logDecision` | `boolean granted`, `String details`, `AccessRequest req` | `void` | Logs access grant or denial decisions. |
+| `AccountAccessChecker` | `nl.govcon.account.internal`<br/>`@Component` | Same as above | `_validateAndFetchUser` | `long userId` | `User` | Validates user existence and returns entity. |
+| `AccountAccessChecker` | `nl.govcon.account.internal`<br/>`@Component` | Same as above | `checkReadAccess` | `AccessRequest request` | `void` | Asserts read access or throws exception. |
+| `AccountAccessChecker` | `nl.govcon.account.internal`<br/>`@Component` | Same as above | `checkWriteAccess` | `AccessRequest request` | `void` | Asserts write access or throws exception. |
+| `AccountAccessChecker` | `nl.govcon.account.internal`<br/>`@Component` | Same as above | `evaluateReadAccess` | `AccessRequest request` | `AccessResult` | Evaluates read permissions and returns access status result. |
+| `AccountAccessChecker` | `nl.govcon.account.internal`<br/>`@Component` | Same as above | `evaluateWriteAccess` | `AccessRequest request` | `AccessResult` | Evaluates write permissions and returns access status result. |
+| `AccountAccessChecker` | `nl.govcon.account.internal`<br/>`@Component` | Same as above | `getUserRolesDescription` | `long userId`, `List<String> accountIds` | `String` | Generates diagnostic description of user roles across accounts. |
+| `AccountAccessChecker` | `nl.govcon.account.internal`<br/>`@Component` | Same as above | `hasAdministratorRole` | `User user` | `boolean` | Checks for administrative role assignment. |
+| `AccountUtils` | `nl.govcon.account`<br/>`@Component` | **Injected:** `AccountEntryLocalService _accountEntryLocalService`, `AccountAccessChecker _accountAccessChecker`, `InternalStaffAccountResolver _internalStaffAccountResolver`, `UserLocalService _userLocalService`<br/>**Internal Deps:** `nl.govcon.account.internal.AccountAccessChecker`, `nl.govcon.account.internal.InternalStaffAccountResolver` | `canManageClients` | `User user` | `boolean` | Determines if user can manage client accounts. |
+| `AccountUtils` | `nl.govcon.account`<br/>`@Component` | Same as above | `canManageCompanyUsers` | `User user`, `long targetCompanyId` | `boolean` | Checks permissions to manage users within target company. |
+| `AccountUtils` | `nl.govcon.account`<br/>`@Component` | Same as above | `canResetCompanyUserPassword` | `User user`, `long targetCompanyId` | `boolean` | Verifies password reset privileges for target company users. |
+| `AccountUtils` | `nl.govcon.account`<br/>`@Component` | Same as above | `getPrimaryUserAccountId` | `User user` | `String` | Retrieves primary account identifier associated with user. |
+| `AccountUtils` | `nl.govcon.account`<br/>`@Component` | Same as above | `getServiceAccountUser` | `long companyId` | `User` | Fetches service account user for specified company. |
+| `AccountUtils` | `nl.govcon.account`<br/>`@Component` | Same as above | `getUserAccountContext` | `long companyId`, `long userId` | `AccountContext` | Builds complete account context for user. |
+| `AccountUtils` | `nl.govcon.account`<br/>`@Component` | Same as above | `getUserAccountIds` | `User user` | `List<String>` | Lists account IDs linked to user. |
+| `AccountUtils` | `nl.govcon.account`<br/>`@Component` | Same as above | `getUserRolesDescription` | `long userId`, `List<String> accountIds` | `String` | Retrieves role description for user and accounts. |
+| `AccountUtils` | `nl.govcon.account`<br/>`@Component` | Same as above | `hasGovcon360UserAccountWriteAccess` | `long companyId`, `User user`, `String accountERC` | `boolean` | Checks write access for Govcon360 user account by ERC. |
+| `AccountUtils` | `nl.govcon.account`<br/>`@Component` | Same as above | `hasGovcon360UserAccountWriteAccess` | `long companyId`, `long userId` | `AccountContext` | Overloaded variant returning account context. |
+| `AccountUtils` | `nl.govcon.account`<br/>`@Component` | Same as above | `hasGovcon360UserWorkspaceAccess` | `User user`, `List<String> accountIds` | `boolean` | Checks workspace access permissions. |
+| `AccountUtils` | `nl.govcon.account`<br/>`@Component` | Same as above | `isAccountCheckBypassed` | `User user` | `boolean` | Determines if account access checks are bypassed for user. |
+| `InternalStaffAccountResolver` | `nl.govcon.account.internal`<br/>`@Component` | **Injected:** `AccountAccessChecker _accountAccessChecker`, `AccountEntryLocalService _accountEntryLocalService`, `AccountEntryUserRelLocalService _accountEntryUserRelLocalService`, `ConfigurationAdmin _configurationAdmin`, `LocalObjectEntryQuery _localObjectEntryQuery`, `ObjectDefinitionLocalService _objectDefinitionLocalService`, `ObjectEntryLocalService _objectEntryLocalService`, `OrganizationLocalService _organizationLocalService`<br/>**Internal Deps:** `nl.govcon.account.LocalObjectEntryQuery`, `nl.govcon.account.internal.AccountAccessChecker` | `fetchAccountEntry` | `long accountId` | `AccountEntry` | Fetches account entry by primary ID. |
+| `InternalStaffAccountResolver` | `nl.govcon.account.internal`<br/>`@Component` | Same as above | `fetchAccountEntryByERC` | `String accountERC`, `long companyId` | `AccountEntry` | Fetches account entry by External Reference Code (ERC) and company ID. |
+| `InternalStaffAccountResolver` | `nl.govcon.account.internal`<br/>`@Component` | Same as above | `getAccountMasterRows` | `String uei` | `List<AccountMasterRow>` | Retrieves account master data rows by UEI. |
+| `InternalStaffAccountResolver` | `nl.govcon.account.internal`<br/>`@Component` | Same as above | `getDefaultCompanyId` | None | `long` | Returns default company ID configuration. |
+| `InternalStaffAccountResolver` | `nl.govcon.account.internal`<br/>`@Component` | Same as above | `getInternalOrganizationName` | None | `String` | Returns configured internal organization name. |
+| `InternalStaffAccountResolver` | `nl.govcon.account.internal`<br/>`@Component` | Same as above | `isAccountMember` | `long accountEntryId`, `long userId` | `boolean` | Checks if user is a member of the account entry. |
+| `InternalStaffAccountResolver` | `nl.govcon.account.internal`<br/>`@Component` | Same as above | `isAccountTeamReader` | `User user`, `String accountERC` | `boolean` | Verifies account team read permissions. |
+| `InternalStaffAccountResolver` | `nl.govcon.account.internal`<br/>`@Component` | Same as above | `isInternalOrganizationMember` | `User user`, `long companyId` | `boolean` | Checks membership in internal organization. |
+| `InternalStaffAccountResolver` | `nl.govcon.account.internal`<br/>`@Component` | Same as above | `isInternalStaffReader` | `User user` | `boolean` | Checks if user holds internal staff reader status. |
+| `InternalStaffAccountResolver` | `nl.govcon.account.internal`<br/>`@Component` | Same as above | `isOmniadmin` | `User user` | `boolean` | Checks if user possesses omniadmin privileges. |
+| `InternalStaffAccountResolver` | `nl.govcon.account.internal`<br/>`@Component` | Same as above | `resolve` | `String accountERC` | `AccountLocation` | Resolves account location by ERC. |
+| `InternalStaffAccountResolver` | `nl.govcon.account.internal`<br/>`@Component` | Same as above | `resolveLocation` | `String accountERC`, `long defaultCompanyId` | `AccountLocation` | Resolves account location with explicit default company ID. |
+| `LocalObjectEntryQuery` | `nl.govcon.account`<br/>`@Component` | **Injected:** `ObjectEntryLocalService _entries`, `ObjectFieldLocalService _fields`, `Portal _portal`, `UserLocalService _users` | `_from` | `FromStep select`, `ObjectDefinition definition` | `JoinStep` | Internal helper for building object entry SQL/criteria joins. |
+| `LocalObjectEntryQuery` | `nl.govcon.account`<br/>`@Component` | Same as above | `_scope` | `ObjectDefinition definition`, `Predicate predicate` | `Predicate` | Applies scoping predicates to object definitions. |
+| `LocalObjectEntryQuery` | `nl.govcon.account`<br/>`@Component` | Same as above | `count` | `ObjectDefinition definition`, `Predicate predicate` | `int` | Counts matching object entries. |
+| `LocalObjectEntryQuery` | `nl.govcon.account`<br/>`@Component` | Same as above | `flag` | `ObjectDefinition definition`, `String field` | `Expression<Boolean>` | Retrieves boolean expression for object field. |
+| `LocalObjectEntryQuery` | `nl.govcon.account`<br/>`@Component` | Same as above | `list` | `ObjectDefinition definition`, `Predicate predicate`, `int start`, `int end`, `OrderByExpression order` | `List<ObjectEntryModel>` | Queries paginated list of object entries. |
+| `LocalObjectEntryQuery` | `nl.govcon.account`<br/>`@Component` | Same as above | `number` | `ObjectDefinition definition`, `String field` | `Expression<Long>` | Retrieves numeric expression for object field. |
+| `LocalObjectEntryQuery` | `nl.govcon.account`<br/>`@Component` | Same as above | `text` | `ObjectDefinition definition`, `String field` | `Expression<String>` | Retrieves text expression for object field. |
+| `LocalObjectEntryQuery` | `nl.govcon.account`<br/>`@Component` | Same as above | `toDTO` | `ObjectEntryModel entry` | `ObjectEntry` | Converts persistence model to DTO. |
+| `LocalObjectEntryQuery` | `nl.govcon.account`<br/>`@Component` | Same as above | `values` | `Map<String,?> properties` | `Map<String,Serializable>` | Maps properties for query parameters. |
+| `AccessRequest` | `nl.govcon.account.dto`<br/>`RECORD` | **Internal Deps:** `nl.govcon.account.dto.MatchPolicy` | Constructor (1) | `long companyId`, `long userId`, `Collection<String> allowedRegularRoles`, `Collection<String> bypassRoles`, `boolean allowAdminWrite`, `MatchPolicy matchPolicy` | N/A (Record) | Immutable record representing an access evaluation request with full parameters. |
+| `AccessRequest` | `nl.govcon.account.dto`<br/>`RECORD` | Same as above | Constructor (2) | `long companyId`, `long userId`, `Set<String> allowedRegularRoles`, `MatchPolicy matchPolicy` | N/A (Record) | Overloaded constructor for standard role matching. |
+| `AccessRequest` | `nl.govcon.account.dto`<br/>`RECORD` | Same as above | Constructor (3) | `long companyId`, `long userId`, `Set<String> allowedRegularRoles` | N/A (Record) | Simplified constructor using default match policy. |
+| `AccessResult` | `nl.govcon.account.dto`<br/>`RECORD` | None | `assertGranted` | None | `void` | Asserts that access was granted, throwing exception otherwise. |
+| `AccessResult` | `nl.govcon.account.dto`<br/>`RECORD` | None | `denied` | `String reason`, `long userId`, `Long accountId` | `AccessResult` | Static factory method creating a denied access result. |
+| `AccessResult` | `nl.govcon.account.dto`<br/>`RECORD` | None | `granted` | `String reason`, `long userId`, `Long accountId` | `AccessResult` | Static factory method creating a granted access result. |
+| `AccountAccessCheckerTest` | `nl.govcon.account.internal` | **Internal Deps:** `nl.govcon.account.dto.AccessRequest`, `nl.govcon.account.dto.MatchPolicy`, `nl.govcon.account.internal.AccountAccessChecker` | `administratorWriteStillRequiresExplicitPermission` | None | `void` | Unit test verifying administrator write permissions. |
+| `AccountAccessCheckerTest` | `nl.govcon.account.internal` | Same as above | `checker` | `Set<String> roles`, `boolean active`, `boolean guest` | `AccountAccessChecker` | Test fixture helper for initializing mock checker. |
+| `AccountAccessCheckerTest` | `nl.govcon.account.internal` | Same as above | `clientAdminCanWriteWithoutAccountMembership` | None | `void` | Unit test verifying client admin write privileges. |
+| `AccountAccessCheckerTest` | `nl.govcon.account.internal` | Same as above | `differentCompanyStillDeniesReadAndWrite` | None | `void` | Unit test verifying cross-company access denial. |
+| `AccountAccessCheckerTest` | `nl.govcon.account.internal` | Same as above | `inactiveAndGuestUsersStillDenied` | None | `void` | Unit test verifying guest and inactive user restrictions. |
+| `AccountAccessCheckerTest` | `nl.govcon.account.internal` | Same as above | `missingRegularRoleStillDeniesReadAndWrite` | None | `void` | Unit test verifying access denial when regular role is absent. |
+| `AccountAccessCheckerTest` | `nl.govcon.account.internal` | Same as above | `proxy` | `Class<T> type`, `InvocationHandler handler` | `T` | Dynamic proxy helper for mocking Liferay services in tests. |
+| `AccountAccessCheckerTest` | `nl.govcon.account.internal` | Same as above | `regularUserCanReadWithoutAccountMembership` | None | `void` | Unit test verifying regular user read capabilities. |
+| `AccountAccessCheckerTest` | `nl.govcon.account.internal` | Same as above | `request` | `Set<String> roles` | `AccessRequest` | Test fixture helper for generating `AccessRequest` instances. |
+| `AccountAccessCheckerTest` | `nl.govcon.account.internal` | Same as above | `set` | `Object target`, `String name`, `Object value` | `void` | Reflection helper for setting private test fields. |
+| `AccountAccessCheckerTest` | `nl.govcon.account.internal` | Same as above | `userRoleDoesNotGrantClientAdminWriteAccess` | None | `void` | Unit test confirming user roles do not confer client admin write access. |
+| `MatchPolicy` | `nl.govcon.account.dto`<br/>`ENUM` | None | N/A | N/A | N/A | Enumeration defining matching policies (`EXACT`, `ANY`, etc.) for role evaluation. |
+
+---
+
+## Module Configurations & Embedded Frontend
+
+This utility module operates entirely on the backend and has no embedded frontend client extensions or fragments. Configuration is managed via Liferay component service registrations (`@Component`) and OSGi configuration administration (`ConfigurationAdmin` injection within `InternalStaffAccountResolver`).

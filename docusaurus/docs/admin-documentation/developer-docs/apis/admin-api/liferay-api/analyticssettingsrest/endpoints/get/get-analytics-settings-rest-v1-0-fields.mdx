@@ -1,0 +1,63 @@
+---
+id: "get-analytics-settings-rest-v1-0-fields"
+title: "GET /analytics-settings-rest/v1.0/fields"
+sidebar_position: 12
+description: "Retrieve field summaries using the AnalyticsSettingsRest API."
+---
+
+Back to [Method Overview](./get-overview.mdx) | [API Overview](../../analyticssettingsrest-overview.mdx)
+
+| Property | Value |
+| :--- | :--- |
+| Deployed as | Global REST API - OpenAPI |
+| Endpoints | 1 |
+| Base path | `https://platform.nlproducts.net/o` |
+
+## Endpoints
+
+### GET `/analytics-settings-rest/v1.0/fields`
+
+`[FieldSummary] AnalyticsSettingsRest.v1.0.getField`
+
+#### Description
+
+Retrieves field summaries for analytics settings through the `AnalyticsSettingsRest` controller.
+
+#### Authentication
+
+- **Required:** Yes
+- **Type:** Bearer Token / API Key (configured per global platform standards)
+
+#### Parameters
+
+*None*
+
+#### Request Example
+
+```http
+GET /analytics-settings-rest/v1.0/fields HTTP/1.1
+Host: platform.nlproducts.net
+Accept: application/json
+Authorization: Bearer <token>
+```
+
+#### Response
+
+- **Schema:** `AnalyticsSettingsRest.v1.0.FieldSummary`
+
+```json
+{
+  "fieldId": "string",
+  "fieldName": "string",
+  "fieldType": "string",
+  "description": "string"
+}
+```
+
+#### Error Codes
+
+| Status Code | Description |
+| :--- | :--- |
+| `401 Unauthorized` | Authentication token is missing or invalid. |
+| `403 Forbidden` | The authenticated user lacks permission to access analytics settings fields. |
+| `500 Internal Server Error` | An unexpected error occurred on the server while retrieving the fields. |

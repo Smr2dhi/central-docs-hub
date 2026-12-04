@@ -1,0 +1,75 @@
+---
+id: "govcon-instance-settings"
+title: "govcon-instance-settings"
+sidebar_position: 14
+description: "Detailed architecture and instance settings reference for the govcon-instance-settings client extension."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+# govcon-instance-settings
+
+## Module Architecture & Deployment
+
+The `govcon-instance-settings` client extension provides portal instance configurations and layout providers for the `govcon` domain. It registers custom instance-level settings bindings that govern analytics and layout rendering behaviors across the platform workspace.
+
+```mermaid
+flowchart TD
+    subgraph ClientExt["govcon-instance-settings Client Extension"]
+        AIS["NL Analytics Govcon Primary Instance Configuration\n(nl-analytics-govcon-primary-instance-configuration)"]
+        LPS["NL GovCon Layout Provider Instance Configuration\n(nl-govcon-layout-provider-instance-configuration)"]
+    end
+
+    subgraph Portal["Liferay DXP / Portal Engine"]
+        Engine["Instance Settings Registry"]
+    end
+
+    AIS -->|"Registers analytics config"| Engine
+    LPS -->|"Registers layout provider config"| Engine
+```
+
+### Analysis Summary
+
+| Metric | Value |
+| :--- | :--- |
+| Category | client-extensions-detail |
+| Extension Name | govcon-instance-settings |
+| Extension Path | client-extensions/govcon/govcon-instance-settings |
+| Domain | govcon |
+
+---
+
+## Component Architecture
+
+| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `govcon-instance-settings` | None (Descriptor-managed) | None | None | Defines system-level and instance-level configuration bindings for analytics and layout extensions within the govcon domain. |
+
+---
+
+## Functionality & Execution Workflows
+
+| File | Function | Input Parameters | Return Type / Output | Calls / Flow | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `client-extensions/govcon/govcon-instance-settings` | *None detected* | None | Instance Settings Bindings | Registers configuration keys with the portal runtime | No explicit JavaScript/TypeScript functions, hooks, or API calls are defined; configuration is handled entirely through workspace descriptors and instance settings bindings. |
+
+---
+
+## API Integration, Routing & State Flow
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| `govcon-instance-settings` | N/A | `/o/portal-instance-settings/...` | Registers instance settings via Liferay Client Extension framework. No direct REST endpoint implementations are included in this package. |
+
+---
+
+## Module Configurations & Instance Settings
+
+The extension declares two distinct instance setting configurations for managing portal behavior:
+
+| Configuration Key | Name | Type | Description & Usage |
+| :--- | :--- | :--- | :--- |
+| `nl-analytics-govcon-primary-instance-configuration` | NL Analytics Govcon Primary Instance Configuration | `instanceSettings` | Primary analytics tracking and event emission configuration scoped to the govcon instance. |
+| `nl-govcon-layout-provider-instance-configuration` | NL GovCon Layout Provider Instance Configuration | `instanceSettings` | Layout provider configuration defining structural templates and rendering rules for govcon portal pages. |

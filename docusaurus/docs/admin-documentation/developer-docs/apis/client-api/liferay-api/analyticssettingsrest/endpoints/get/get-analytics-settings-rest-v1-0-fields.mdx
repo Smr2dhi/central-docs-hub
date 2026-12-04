@@ -1,0 +1,44 @@
+---
+id: "get-analytics-settings-rest-v1-0-fields"
+title: "GET /analytics-settings-rest/v1.0/fields"
+sidebar_position: 12
+description: "Retrieve analytics settings field summary via the AnalyticsSettingsRest API."
+---
+
+Back to [Method Overview](./get-overview.mdx) | [API Overview](../../analyticssettingsrest-overview.mdx)
+
+| Property | Value |
+| :--- | :--- |
+| Deployed as | Global REST API - OpenAPI |
+| Endpoints | 1 |
+| Base path | `https://asponte-stg.nlproducts.net/o` |
+
+## Endpoints
+
+### GET /analytics-settings-rest/v1.0/fields
+
+`[FieldSummary] AnalyticsSettingsRest.v1.0.getField`
+
+Retrieves analytics settings field summary information.
+
+:::note[Authentication]
+This endpoint requires authentication (`auth_required: true`).
+:::
+
+#### Parameters
+
+*None*
+
+#### Response
+
+- **Schema:** `AnalyticsSettingsRest.v1.0.FieldSummary`
+- **Content-Type:** `application/json`
+
+```json
+{
+  "fieldId": "string",
+  "fieldName": "string",
+  "fieldType": "string",
+  "enabled": true
+}
+```

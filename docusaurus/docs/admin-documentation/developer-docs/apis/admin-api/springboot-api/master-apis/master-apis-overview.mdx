@@ -1,0 +1,40 @@
+---
+id: "master-apis-overview"
+title: "Master APIs Overview"
+sidebar_position: 1
+description: "High-level overview and architecture for the Master APIs module."
+---
+
+| Property | Value |
+| :--- | :--- |
+| Deployed as | GovCon API |
+| Endpoints | 17 |
+| Base path | `https://nl-govcon-agency-api-qa-internal.nlproducts.net` |
+
+## Architecture
+
+```mermaid
+flowchart TD
+    Caller["API Caller"] -->|"HTTP Request"| Gateway["GovCon API Gateway / Auth"]
+    Gateway -->|"Authenticates & Routes"| Controller["Master API Controller"]
+    Controller -->|"Fetches Data"| Service["Master Service Layer"]
+    Service -->|"Queries"| DB[("Database")]
+    DB -->|"Returns Data"| Service
+    Service -->|"Response DTO"| Controller
+    Controller -->|"JSON Response"| Caller
+```
+
+## Configuration
+
+- Auth required: `true`
+- Base URL: `https://nl-govcon-agency-api-qa-internal.nlproducts.net`
+
+## Data
+
+- Schemas referenced: `Wrapper`
+
+## Endpoints Overview
+
+For detailed documentation on the available operations, refer to the method overviews below:
+
+- [GET Overview](./endpoints/get/get-overview.mdx)

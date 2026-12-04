@@ -1,0 +1,9 @@
+{
+  "label": "Vendor",
+  "position": 10,
+  "link": {
+    "type": "generated-index",
+    "title": "Vendor",
+    "description": "Vendor guides."
+  }
+}

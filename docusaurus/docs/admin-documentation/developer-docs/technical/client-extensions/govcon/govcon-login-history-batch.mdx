@@ -1,0 +1,74 @@
+---
+id: "govcon-login-history-batch"
+title: "govcon-login-history-batch"
+sidebar_position: 16
+description: "Documentation for govcon-login-history-batch."
+---
+
+:::warning[INTERNAL]
+This page is for engineering and operations. It documents internal services, extensions, and configurations without exposing credentials.
+:::
+
+## Module Architecture & Deployment
+
+The `govcon-login-history-batch` client extension provides batch processing capabilities for tracking user login history within the GovCon workspace. It relies on a decoupled architecture utilizing Liferay's headless batch engine and headless admin APIs, secured via a dedicated headless server OAuth application.
+
+```mermaid
+flowchart TD
+    subgraph ClientExtension["GovCon Login History Batch Extension"]
+        Batch[("Batch Processor: login-history")]
+        OAuth["OAuth Application Headless Server"]
+    end
+
+    subgraph LiferayHeadless["Liferay Headless Engine"]
+        BatchEngine["Batch Engine API"]
+        ObjectAPI["Admin Object API"]
+        ListTypeAPI["Admin List Type API"]
+    end
+
+    OAuth -->|Authenticates with scopes| BatchEngine
+    OAuth -->|Authenticates with scopes| ObjectAPI
+    OAuth -->|Authenticates with scopes| ListTypeAPI
+    Batch -->|Assembles files from batch/login-history| BatchEngine
+```
+
+### Deployment and Assembly Structure
+
+| Source Path (`from`) | Target Path (`into`) | Deployment Role & Purpose |
+| :--- | :--- | :--- |
+| `batch/login-history` | `batch/login-history` | Mounts batch execution definitions and data payloads into the Liferay batch engine runtime container. |
+
+---
+
+## Component Architecture
+
+The extension is structured purely as a backend batch client extension without frontend components or UI fragments.
+
+| Component | Props | State & Hooks | Child Components Rendered | Responsibility |
+| :--- | :--- | :--- | :--- | :--- |
+| `govcon-login-history-batch` | None | None | None | Batch execution configuration and headless OAuth provisioning. |
+
+---
+
+## Functionality & Execution Workflows
+
+No custom runtime functions, hooks, or event handlers were detected in the analysis payload for this batch client extension. Execution is handled natively by the platform batch engine driven by the configurations detailed below.
+
+---
+
+## API Integration, Routing & State Flow
+
+The extension integrates with platform headless services using scoped OAuth authentication.
+
+| Owner / Function | HTTP Method | Endpoint | Request / Response & Error Handling |
+| :--- | :--- | :--- | :--- |
+| Headless Batch Engine | POST / GET | `/o/headless-batch-engine/v1.0/*` | Manages asynchronous data import/export tasks using `Liferay.Headless.Batch.Engine.everything` scopes. |
+| Headless Admin Object | CRUD | `/o/headless-admin-object/v1.0/*` | Interacts with custom objects for login history tracking via `Liferay.Headless.Admin.Object.everything` scopes. |
+| Headless Admin List Type | CRUD | `/o/headless-admin-list-type/v1.0/*` | Manages list type definitions using `Liferay.Headless.Admin.List.Type.everything` scopes. |
+
+### Module Configurations & Declarations
+
+| Configuration Key | Configuration Name | Type | Scopes / Properties |
+| :--- | :--- | :--- | :--- |
+| `govcon-login-history-batch` | GovCon Login History Batch | `batch` | Standard batch client extension definition pointing to `batch/login-history`. |
+| `govcon-login-history-batch-oauth-application` | GovCon Login History Batch OAuth Application | `oAuthApplicationHeadlessServer` | `Liferay.Headless.Admin.List.Type.everything`, `Liferay.Headless.Admin.Object.everything`, `Liferay.Headless.Batch.Engine.everything` |

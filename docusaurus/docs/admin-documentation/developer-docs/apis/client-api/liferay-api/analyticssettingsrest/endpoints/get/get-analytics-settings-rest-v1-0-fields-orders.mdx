@@ -1,0 +1,51 @@
+---
+id: "get-analytics-settings-rest-v1-0-fields-orders"
+title: "GET /analytics-settings-rest/v1.0/fields/orders"
+sidebar_position: 9
+description: "Retrieve a paginated list of order fields from the analytics settings."
+---
+
+Back to [Method Overview](./get-overview.mdx) | [API Overview](../../analyticssettingsrest-overview.mdx)
+
+| Property | Value |
+| :--- | :--- |
+| Deployed as | Global REST API - OpenAPI |
+| Endpoints | 1 |
+| Base path | `https://asponte-stg.nlproducts.net/o` |
+
+## Endpoints
+
+### GET `/analytics-settings-rest/v1.0/fields/orders`
+
+Retrieve a paginated list of order fields.
+
+**Authentication:** Required (`true`)
+
+#### Parameters
+
+| Name | Location | Type | Required | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `keyword` | query | `string` | No | Filter fields by keyword. |
+| `page` | query | `string` | No | Page number to retrieve. |
+| `pageSize` | query | `string` | No | Number of items per page. |
+| `sort` | query | `string` | No | Sorting criteria. |
+
+#### Response
+
+**Schema:** `AnalyticsSettingsRest.v1.0.PageField`
+
+```json
+{
+  "content": [
+    {
+      "id": "string",
+      "name": "string",
+      "label": "string"
+    }
+  ],
+  "page": 0,
+  "pageSize": 0,
+  "totalElements": 0,
+  "totalPages": 0
+}
+```

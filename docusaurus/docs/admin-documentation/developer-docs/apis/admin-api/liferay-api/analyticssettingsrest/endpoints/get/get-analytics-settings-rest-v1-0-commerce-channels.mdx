@@ -1,0 +1,54 @@
+---
+id: "get-analytics-settings-rest-v1-0-commerce-channels"
+title: "GET /analytics-settings-rest/v1.0/commerce-channels"
+sidebar_position: 3
+description: "Retrieve a paginated list of commerce channels."
+---
+
+Back to [Method Overview](./get-overview.mdx) | [API Overview](../../analyticssettingsrest-overview.mdx)
+
+## Endpoints
+
+### GET `/analytics-settings-rest/v1.0/commerce-channels`
+
+Retrieve a paginated list of commerce channels based on optional filtering, pagination, and sorting parameters.
+
+| Property | Value |
+| :--- | :--- |
+| Authentication | Required (`true`) |
+| Controller / Tag | `AnalyticsSettingsRest` |
+| Response Schema | `AnalyticsSettingsRest.v1.0.PageCommerceChannel` |
+
+#### Query Parameters
+
+| Name | Location | Type | Required | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `keywords` | `query` | `string` | No | Search keywords to filter commerce channels. |
+| `page` | `query` | `string` | No | Page number for pagination. |
+| `pageSize` | `query` | `string` | No | Number of items per page. |
+| `sort` | `query` | `string` | No | Sorting criteria for the results. |
+
+#### Request Example
+
+```http
+GET /analytics-settings-rest/v1.0/commerce-channels?page=1&pageSize=10 HTTP/1.1
+Host: platform.nlproducts.net
+Accept: application/json
+```
+
+#### Response Example
+
+```json
+{
+  "items": [
+    {
+      "id": "12345",
+      "name": "Default Storefront",
+      "channelType": "ONLINE"
+    }
+  ],
+  "page": 1,
+  "pageSize": 10,
+  "totalCount": 1
+}
+```

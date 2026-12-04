@@ -1,0 +1,52 @@
+---
+id: "get-api-contract-v1-vehicle"
+title: "GET /api/contract/v1/vehicle"
+sidebar_position: 3
+description: "Fetch IDV Group details for a given group key."
+---
+
+Back to [Method Overview](./get-overview.mdx) | [API Overview](../../contract-vehicle-apis-overview.mdx)
+
+| Property | Value |
+| :--- | :--- |
+| Deployed as | `GovCon API` |
+| Endpoints | `1` |
+| Base path | `https://nl-govcon-agency-api-qa-internal.nlproducts.net` |
+
+## Endpoints
+
+### GET `/api/contract/v1/vehicle`
+
+Fetch IDV Group details for a given group key.
+
+- **Authentication:** Required (`Bearer` Token)
+
+#### Parameters
+
+| Name | Location | Type | Required | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `idv_group` | `query` | `string` | Yes | Group key identifier |
+
+#### Response
+
+- **Schema:** `DataList`
+
+```json
+{
+  "status": "success",
+  "data": [
+    {
+      "idvGroup": "EXAMPLE-GROUP-KEY",
+      "details": {
+        "description": "Sample IDV Group Detail",
+        "createdAt": "2023-01-01T00:00:00Z"
+      }
+    }
+  ]
+}
+```
+
+#### Error Codes
+
+- `400: Invalid group key`
+- `500: Internal server error`

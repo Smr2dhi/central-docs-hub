@@ -1,0 +1,74 @@
+---
+id: "analyticssettingsrest-overview"
+title: "AnalyticsSettingsRest Overview"
+sidebar_position: 1
+description: "High-level overview and configuration for the AnalyticsSettingsRest API module."
+---
+
+| Property | Value |
+| :--- | :--- |
+| Deployed as | Global REST API - OpenAPI |
+| Endpoints | 24 |
+| Base path | `https://asponte-stg.nlproducts.net/o` |
+
+## Architecture
+
+```mermaid
+flowchart TD
+    subgraph Caller["API Caller"]
+        Client["Client Application"]
+    end
+
+    subgraph Gateway["API Gateway & Auth"]
+        Auth["OAuth2 / Basic Authentication"]
+    end
+
+    subgraph Controller["Controller Layer"]
+        API["AnalyticsSettingsRest Controller"]
+    end
+
+    subgraph Service["Service Layer"]
+        Svc["AnalyticsSettingsRest Service"]
+    end
+
+    subgraph Database["Data Layer"]
+        DB[("Database / Store")]
+    end
+
+    Client -->|HTTPS Request| Auth
+    Auth -->|Authenticated Request| API
+    API -->|Invokes| Svc
+    Svc -->|Reads / Writes| DB
+    DB -->|Returns Data| Svc
+    Svc -->|Returns Response| API
+    API -->|HTTP Response| Client
+```
+
+## Configuration
+
+- **Base URL:** `https://asponte-stg.nlproducts.net/o`
+- **Authentication:** Required (`auth_required: true`) via standard authorization headers.
+- **Service Name:** Global REST API - OpenAPI (Version `3.0.1`)
+
+## Data
+
+The module interacts with the following referenced schemas and data structures:
+
+- `AnalyticsSettingsRest.v1.0.PageChannel`
+- `AnalyticsSettingsRest.v1.0.Channel`
+- `AnalyticsSettingsRest.v1.0.PageCommerceChannel`
+- `AnalyticsSettingsRest.v1.0.PageContactAccountGroup`
+- `AnalyticsSettingsRest.v1.0.ContactConfiguration`
+- `AnalyticsSettingsRest.v1.0.PageContactOrganization`
+- `AnalyticsSettingsRest.v1.0.PageContactUserGroup`
+- `AnalyticsSettingsRest.v1.0.DataSourceToken`
+- `AnalyticsSettingsRest.v1.0.PageField`
+- `array`
+- `AnalyticsSettingsRest.v1.0.FieldSummary`
+- `AnalyticsSettingsRest.v1.0.RecommendationConfiguration`
+- `AnalyticsSettingsRest.v1.0.PageSite`
+
+For detailed method breakdowns and individual endpoint specifications, please refer to the following guides:
+
+- [GET Overview](./endpoints/get/get-overview.mdx)
+- [POST Overview](./endpoints/post/post-overview.mdx)
