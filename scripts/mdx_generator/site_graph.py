@@ -15,10 +15,11 @@ from .preprocessor import clean_page_title, load_and_check_json_file, slugify
 
 _LEADING_NUM_RE = re.compile(r"^\d+[-_\s]+")
 _FOLDER_SUFFIX_RE = re.compile(
-    r"[-_\s]+(?:govcon[-_\s]*360[-_\s]*(?:internal|public[-_\s]*site)?(?:[-_\s]*liferay)?|asponte[-_\s]*technology[-_\s]*inc|liferay)$",
+    r"[-_\s]+(?:govcon[-_\s]*360(?:[-_\s]*(?:internal|public(?:[-_\s]*site)?))?(?:[-_\s]*lif[a-z]*)?|asponte[-_\s]*technology[-_\s]*inc|liferay)[-_\s]*$",
     re.IGNORECASE,
 )
 _DATA_SIDEBAR_PREFIX_RE = re.compile(r"^data\s+sidebar\s+", re.IGNORECASE)
+_WORKFLOW_SUFFIX_RE = re.compile(r"[-_\s]+workflow$", re.IGNORECASE)
 _POISON_SUBSTRINGS = ("404", "page not found", "access denied", "403 forbidden", "500 internal server error")
 
 
@@ -38,6 +39,7 @@ class PlannedDoc:
     category_trail: list[tuple[str, str, int]] = field(default_factory=list)  # [(rel_dir, label, pos), ...]
     is_dropdown_only: bool = False
     is_modal_overlay: bool = False
+    screenshot_path: Path | None = None
 
 
 def normalize_route_path(raw_url: str) -> str:
@@ -74,6 +76,15 @@ _ACRONYM_TITLE_MAP: dict[str, str] = {
     "urls": "URLs",
     "id": "ID",
     "ids": "IDs",
+    "dod": "DoD",
+    "sam": "SAM",
+    "gsa": "GSA",
+    "rfp": "RFP",
+    "rfq": "RFQ",
+    "rfi": "RFI",
+    "far": "FAR",
+    "dfars": "DFARS",
+    "nudd": "NUDD",
 }
 
 
@@ -248,7 +259,7 @@ def infer_category(route: str, title: str, nav_route_to_cat: dict[str, str]) -> 
         return "solutions-for", "Solutions"
     if norm.startswith("/features"):
         return "features", "Features"
-    if norm.startswith("/data/") or any(k in norm for k in ("award", "solicitation", "vendor", "agenc", "people", "vehicle")):
+    if norm.startswith("/data/") or norm == "/sins" or any(k in norm for k in ("award", "solicitation", "vendor", "agenc", "people", "vehicle")):
         return "market-intel", CATEGORY_ORDER["market-intel"][0]
     if any(k in norm for k in ("lead", "recompete", "procurement-notice", "capture")):
         return "lead-prospector", CATEGORY_ORDER["lead-prospector"][0]
@@ -561,6 +572,51 @@ def _is_admin_or_edit_url(url: str) -> bool:
     return any(tok in low for tok in ("p_l_mode=edit", "/control_panel/", "p_p_auth=", "edit_layout"))
 
 
+def _load_v2_navigation_flow(input_dir: Path) -> dict[str, Any] | None:
+    """Locate and load a schemaVersion 2.x navigation-flow.json inside `<input_dir>/navigation/`."""
+    nav_dir = input_dir / "navigation"
+    if not nav_dir.is_dir():
+        return None
+    candidates: list[Path] = []
+    primary = nav_dir / "navigation-flow.json"
+    if primary.is_file():
+        candidates.append(primary)
+    for jf in sorted(nav_dir.glob("*.json")):
+        if jf not in candidates and jf.name.lower() != "documentation-structure.json":
+            candidates.append(jf)
+    for cand in candidates:
+        try:
+            data = load_and_check_json_file(cand)
+        except Exception:
+            continue
+        if (
+            isinstance(data, dict)
+            and str(data.get("schemaVersion") or "").strip().startswith("2")
+            and isinstance(data.get("pages"), list)
+        ):
+            return data
+    return None
+
+
+def _edge_endpoints(edge: dict[str, Any]) -> tuple[str, str]:
+    """Extract (source_page_id, target_page_id) across common v2.0 relationship key names."""
+    src = (
+        edge.get("fromPageId")
+        or edge.get("sourcePageId")
+        or edge.get("from")
+        or edge.get("source")
+        or ""
+    )
+    dst = (
+        edge.get("toPageId")
+        or edge.get("targetPageId")
+        or edge.get("to")
+        or edge.get("target")
+        or ""
+    )
+    return str(src).strip(), str(dst).strip()
+
+
 def find_portal_home_screenshot(input_dir: Path) -> Path | None:
     """Locate the portal's post-login home/dashboard screenshot for 1-shot Vision menu discovery."""
     for name in _HOME_SCREENSHOT_CANDIDATES:
@@ -569,7 +625,7 @@ def find_portal_home_screenshot(input_dir: Path) -> Path | None:
             if cand.is_file():
                 return cand
 
-    # Check crawling-history.json for the first post-login page screenshot
+    # Check v1 crawling-history.json for the first post-login page screenshot
     hist_path = input_dir / "navigation" / "crawling-history.json"
     if hist_path.is_file():
         try:
@@ -588,6 +644,28 @@ def find_portal_home_screenshot(input_dir: Path) -> Path | None:
         except Exception:
             pass
 
+    # Check v2.0 navigation-flow.json for the first visited home/post-login screenshot
+    nav_v2 = _load_v2_navigation_flow(input_dir)
+    if nav_v2 is not None:
+        is_public = str(nav_v2.get("portal") or "").strip().lower() in ("public", "govcon360")
+        auth_skip = {"/login", "/sign-in", "/sign-up", "/signup", "/reset-password", "/forgot-password"}
+        if not is_public:
+            auth_skip.add("/")
+        for page in nav_v2.get("pages") or []:
+            if not isinstance(page, dict) or not page.get("visited"):
+                continue
+            route = normalize_route_path(str(page.get("url") or ""))
+            if route in auth_skip:
+                continue
+            for cap in page.get("captures") or []:
+                if not isinstance(cap, dict):
+                    continue
+                shot_rel = str(cap.get("screenshotPath") or "")
+                if shot_rel:
+                    cand = input_dir / Path(shot_rel)
+                    if cand.is_file():
+                        return cand
+
     # Fallback: first image inside pages/001-* or login/004-*
     for pattern in ("pages/001-*/*.png", "pages/001-*/*.jpg", "login/004-*/*.png", "pages/*/*.png"):
         matches = sorted(input_dir.glob(pattern))
@@ -597,7 +675,7 @@ def find_portal_home_screenshot(input_dir: Path) -> Path | None:
 
 
 def collect_observed_dom_nav(input_dir: Path) -> tuple[list[dict[str, str]], dict[str, str]]:
-    """Read observed user-facing nav links from navigation/site-hierarchy.json and crawled DOM menus."""
+    """Read observed user-facing nav links from v1 site-hierarchy.json, v2 navigation-flow.json, and crawled DOM menus."""
     observed_links: list[dict[str, str]] = []
     seen_routes: set[str] = set()
     dom_route_to_parent: dict[str, str] = {}
@@ -626,6 +704,46 @@ def collect_observed_dom_nav(input_dir: Path) -> tuple[list[dict[str, str]], dic
                     observed_links.append({"label": lbl, "route": route})
         except Exception:
             pass
+
+    # Also read v2.0 navigation-flow.json if present (pages + menu-navigation relationships)
+    nav_v2 = _load_v2_navigation_flow(input_dir)
+    if nav_v2 is not None:
+        page_by_id: dict[str, dict[str, Any]] = {}
+        for page in nav_v2.get("pages") or []:
+            if not isinstance(page, dict):
+                continue
+            pid = str(page.get("pageId") or "").strip()
+            if pid:
+                page_by_id[pid] = page
+            raw_url = str(page.get("url") or "")
+            if not raw_url or _is_admin_or_edit_url(raw_url):
+                continue
+            if str(page.get("sourceType") or "app").lower() == "system":
+                continue
+            route = normalize_route_path(raw_url)
+            lbl = _clean_nav_label(str(page.get("discoveryLabel") or page.get("title") or ""), "")
+            if lbl and not lbl.startswith("http") and route not in seen_routes:
+                seen_routes.add(route)
+                observed_links.append({"label": lbl, "route": route})
+
+        for rel in nav_v2.get("relationships") or []:
+            if not isinstance(rel, dict):
+                continue
+            action_type = str(rel.get("actionType") or "").strip().lower()
+            if action_type and action_type != "menu-navigation":
+                continue
+            src_id, dst_id = _edge_endpoints(rel)
+            src_page = page_by_id.get(src_id)
+            dst_page = page_by_id.get(dst_id)
+            if not src_page or not dst_page:
+                continue
+            src_route = normalize_route_path(str(src_page.get("url") or ""))
+            dst_route = normalize_route_path(str(dst_page.get("url") or ""))
+            if src_route in ("/", "/home") or not dst_route or dst_route == "/":
+                continue
+            src_lbl = _clean_nav_label(str(src_page.get("discoveryLabel") or src_page.get("title") or ""), "")
+            if src_lbl:
+                dom_route_to_parent.setdefault(dst_route, slugify(src_lbl))
 
     # Also scan up to 15 crawled page JSONs for Bootstrap/Liferay dropdown-toggle -> dropdown-item pairs
     pages_dir = input_dir / "pages"
@@ -759,6 +877,7 @@ _MODAL_CAPTURE_TOKENS = (
     "modal",
     "dialog",
     "popup",
+    "disclaimer",
     "recipient-selected",
     "recipient selected",
     "edit-name",
@@ -865,22 +984,679 @@ def _discover_forgot_password_docs(
     return docs
 
 
+def _public_top_section(
+    route: str,
+    title: str,
+    menu_parent_page: dict[str, Any] | None,
+    parent_page: dict[str, Any] | None,
+    menus: list[dict[str, Any]],
+) -> tuple[str, str, int]:
+    """Resolve top-level section (slug, label, position) for unauthenticated public portals (no Dashboard wrapper)."""
+    norm = normalize_route_path(route)
+
+    # 1. Explicit route prefixes (keeps /sins grouped with /data/* under Data)
+    if norm.startswith("/solutions"):
+        return "solutions-for", "Solutions For", 2
+    if norm.startswith("/features"):
+        return "features", "Features", 3
+    if norm.startswith("/data/") or norm in ("/data", "/sins"):
+        return "data", "Data", 4
+    if norm.startswith("/pricing") or norm in ("/tier-comparison", "/full-feature"):
+        return "pricing", "Pricing", 5
+    if norm.startswith("/resources") or norm.startswith("/w/"):
+        return "resources", "Resources", 6
+    if norm.startswith("/about") or norm.startswith("/contact") or norm in ("/privacy-policy", "/terms-of-use"):
+        return "about", "About", 7
+
+    # 2. Structural menu-navigation parent (e.g. unvisited dropdown header /solutions-for, /features, /about-page-set)
+    if menu_parent_page is not None:
+        mp_route = normalize_route_path(str(menu_parent_page.get("url") or ""))
+        mp_label = _clean_nav_label(
+            str(menu_parent_page.get("discoveryLabel") or menu_parent_page.get("title") or ""), ""
+        )
+        if mp_route.startswith("/solutions") or mp_label.lower().startswith("solution"):
+            return "solutions-for", "Solutions For", 2
+        if mp_route.startswith("/features") or mp_label.lower() == "features":
+            return "features", "Features", 3
+        if mp_route.startswith("/data") or mp_label.lower() == "data":
+            return "data", "Data", 4
+        if mp_route.startswith("/pricing") or mp_label.lower() == "pricing":
+            return "pricing", "Pricing", 5
+        if mp_route.startswith("/resources") or mp_label.lower() == "resources":
+            return "resources", "Resources", 6
+        if mp_route.startswith("/about") or mp_label.lower() == "about":
+            return "about", "About", 7
+        if mp_label and mp_route not in ("/", "/home"):
+            return slugify(mp_label), mp_label, 20
+
+    # 3. Direct parent page from visit history (e.g. Pricing -> Tier Comparison, Resources -> Blog post)
+    if parent_page is not None:
+        p_route = normalize_route_path(str(parent_page.get("url") or ""))
+        if p_route not in ("/", "/home"):
+            return _public_top_section(p_route, str(parent_page.get("title") or ""), None, None, menus)
+
+    # 4. Blueprint match if available
+    matched = _match_menu_from_blueprint(route=norm, label=title, path_str="", menus=menus)
+    if matched is not None:
+        m_slug, m_lbl, m_pos = matched
+        if m_slug not in ("home", "dashboard"):
+            return m_slug, m_lbl, m_pos + 1
+
+    return "general", "General", 50
+
+
+def _v2_detail_group_label(page_title: str, primary_json: Path, parent_label: str) -> str:
+    """Derive a clean subfolder/page label for a record-detail workflow (e.g. 'Vehicle Detail', 'Award Detail')."""
+    # Check explicit *-workflow container folder first (e.g. 044-vehicle-detail-workflow -> Vehicle Detail)
+    for folder_name in (primary_json.parent.parent.name, primary_json.parent.name):
+        if "workflow" in folder_name.lower():
+            stripped = _WORKFLOW_SUFFIX_RE.sub("", _LEADING_NUM_RE.sub("", folder_name))
+            nice = _title_from_slug_name(stripped)
+            if nice and nice.lower() not in GENERIC_JSON_STEMS and nice.lower() != "detail":
+                return nice
+    if page_title and page_title.lower() not in (parent_label.lower(), "detail"):
+        return page_title
+    singular = parent_label[:-1] if parent_label.lower().endswith("s") and len(parent_label) > 3 else parent_label
+    return f"{singular} Detail"
+
+
+def _build_site_graph_from_v2_navigation(
+    input_dir: Path,
+    nav_data: dict[str, Any],
+    portal_structure: dict[str, Any] | None = None,
+    portal: str | None = None,
+) -> tuple[list[PlannedDoc], dict[str, str]]:
+    """Build a clean site graph directly from schemaVersion 2.0 `navigation-flow.json`.
+
+    Supports both unauthenticated public portals (flat top-level sections, no Dashboard wrapper)
+    and authenticated portals (`client` / `admin`: Home -> Getting Started -> Dashboard -> Menus -> Profile),
+    preserving all Admin quality protections (modal overlay stripping, dropdown pruning, zero `(2)` dupes,
+    multi-capture workflow folders, and record-detail nesting).
+    """
+    effective_portal = (portal or str(nav_data.get("portal") or "")).strip().lower()
+    is_public_portal = effective_portal in ("public", "govcon360")
+    menus = list((portal_structure or {}).get("menus") or [])
+    obs_links, _ = collect_observed_dom_nav(input_dir)
+    dom_route_order: dict[str, int] = {
+        normalize_route_path(item["route"]): idx
+        for idx, item in enumerate(obs_links, start=1)
+        if item.get("route")
+    }
+
+    pages_raw = [p for p in (nav_data.get("pages") or []) if isinstance(p, dict)]
+    history_raw = [h for h in (nav_data.get("history") or []) if isinstance(h, dict)]
+    relationships = [r for r in (nav_data.get("relationships") or []) if isinstance(r, dict)]
+    record_relationships = [r for r in (nav_data.get("recordRelationships") or []) if isinstance(r, dict)]
+
+    page_by_id: dict[str, dict[str, Any]] = {
+        str(p["pageId"]): p for p in pages_raw if p.get("pageId")
+    }
+
+    # Index history sequence, parentPageId, and capture metadata
+    first_seq_by_page: dict[str, int] = {}
+    parent_from_history: dict[str, str] = {}
+    history_by_capture: dict[str, dict[str, Any]] = {}
+    history_interactions_by_page: dict[str, list[dict[str, Any]]] = defaultdict(list)
+
+    for idx_h, ev in enumerate(history_raw, start=1):
+        pid = str(ev.get("pageId") or "").strip()
+        seq = int(ev.get("sequence") if ev.get("sequence") is not None else idx_h)
+        if pid:
+            first_seq_by_page[pid] = min(first_seq_by_page.get(pid, 999999), seq)
+        ev_type = str(ev.get("type") or "").strip().lower()
+        if ev_type == "page_visit" and ev.get("parentPageId") and pid:
+            parent_from_history.setdefault(pid, str(ev["parentPageId"]).strip())
+        cap_rel = str(ev.get("capture") or "").replace("\\", "/").strip()
+        if cap_rel:
+            history_by_capture.setdefault(cap_rel, {
+                "sequence": seq,
+                "type": ev_type,
+                "interactionType": str(ev.get("interactionType") or "").strip().lower(),
+                "label": str(ev.get("label") or "").strip(),
+                "pageId": pid,
+            })
+        if ev_type == "interaction" and pid and cap_rel:
+            history_interactions_by_page[pid].append({
+                "type": "interaction",
+                "interactionType": str(ev.get("interactionType") or "").strip().lower(),
+                "label": str(ev.get("label") or "").strip(),
+                "jsonPath": cap_rel,
+                "screenshotPath": "",
+                "sequence": seq,
+            })
+
+    # Structural menu parent map from relationships[]
+    menu_parent_by_page: dict[str, str] = {}
+    for rel in relationships:
+        src_id, dst_id = _edge_endpoints(rel)
+        if not src_id or not dst_id or src_id == dst_id:
+            continue
+        src_p = page_by_id.get(src_id)
+        if not src_p:
+            continue
+        src_route = normalize_route_path(str(src_p.get("url") or ""))
+        if src_route in ("/", "/home"):
+            continue
+        action_type = str(rel.get("actionType") or "").strip().lower()
+        if action_type == "menu-navigation":
+            menu_parent_by_page[dst_id] = src_id
+        elif dst_id not in menu_parent_by_page and not src_p.get("visited"):
+            menu_parent_by_page[dst_id] = src_id
+
+    # Data-detail parent map from recordRelationships[] (isRecordDetail: true)
+    record_detail_parent: dict[str, str] = {}
+    for rrel in record_relationships:
+        src_id, dst_id = _edge_endpoints(rrel)
+        if src_id and dst_id and src_id != dst_id:
+            record_detail_parent.setdefault(dst_id, src_id)
+
+    # Filter visited pages with existing capture JSONs on disk, deduplicating `/` and `/home`
+    visited_pages: list[dict[str, Any]] = []
+    seen_home_page: dict[str, Any] | None = None
+    seen_global_jsons: set[str] = set()
+
+    ordered_raw_pages = sorted(
+        pages_raw,
+        key=lambda p: (first_seq_by_page.get(str(p.get("pageId") or ""), 999999), str(p.get("url") or "")),
+    )
+
+    for p in ordered_raw_pages:
+        if not p.get("visited"):
+            continue
+        pid = str(p.get("pageId") or "").strip()
+        raw_url = str(p.get("url") or "")
+        if not raw_url or _is_admin_or_edit_url(raw_url):
+            continue
+        route = normalize_route_path(raw_url)
+        raw_title = str(p.get("title") or p.get("discoveryLabel") or "")
+        base_title = _clean_nav_label(raw_title, "")
+        if not base_title:
+            base_title = _title_from_slug_name(route.split("/")[-1]) or "Overview"
+        if _is_poison_page(base_title, route, raw_title):
+            continue
+
+        # Collect deduplicated captures for this page
+        raw_caps: list[dict[str, Any]] = []
+        seen_local_paths: set[str] = set()
+
+        def _add_cap(
+            json_rel: str,
+            *,
+            cap_type: str = "",
+            interaction_type: str = "",
+            label: str = "",
+            shot_rel: str = "",
+            fallback_order: int = 999999,
+        ) -> None:
+            norm_rel = json_rel.replace("\\", "/").strip()
+            if not norm_rel or norm_rel in seen_local_paths or norm_rel in seen_global_jsons:
+                return
+            jp = _resolve_nav_json_path(input_dir, norm_rel)
+            if not jp.is_file():
+                return
+            h_meta = history_by_capture.get(norm_rel) or {}
+            eff_itype = (interaction_type or h_meta.get("interactionType") or "").strip().lower()
+            eff_type = (cap_type or h_meta.get("type") or ("interaction" if eff_itype else "page_visit")).strip().lower()
+            eff_label = (label or h_meta.get("label") or "").strip()
+            eff_seq = int(h_meta.get("sequence") if h_meta.get("sequence") is not None else fallback_order)
+            shot_path: Path | None = None
+            if shot_rel:
+                cand_shot = input_dir / Path(shot_rel.replace("\\", "/").strip())
+                if cand_shot.is_file():
+                    shot_path = cand_shot
+            seen_local_paths.add(norm_rel)
+            seen_global_jsons.add(norm_rel)
+            raw_caps.append({
+                "json_path": jp,
+                "json_rel": norm_rel,
+                "screenshot_path": shot_path,
+                "type": eff_type,
+                "interaction_type": eff_itype,
+                "label": eff_label,
+                "sequence": eff_seq,
+                "is_primary": eff_type != "interaction" and not eff_itype,
+            })
+
+        for c_idx, cap in enumerate(p.get("captures") or [], start=1):
+            if not isinstance(cap, dict):
+                continue
+            _add_cap(
+                str(cap.get("jsonPath") or cap.get("capture") or ""),
+                cap_type=str(cap.get("type") or ""),
+                interaction_type=str(cap.get("interactionType") or ""),
+                label=str(cap.get("label") or ""),
+                shot_rel=str(cap.get("screenshotPath") or ""),
+                fallback_order=c_idx * 10,
+            )
+
+        if p.get("capture"):
+            _add_cap(str(p["capture"]), cap_type="page_visit", fallback_order=0)
+
+        for h_cap in history_interactions_by_page.get(pid) or []:
+            _add_cap(
+                h_cap["jsonPath"],
+                cap_type="interaction",
+                interaction_type=h_cap["interactionType"],
+                label=h_cap["label"],
+                shot_rel=h_cap.get("screenshotPath") or "",
+                fallback_order=h_cap["sequence"],
+            )
+
+        if not raw_caps:
+            continue
+
+        # Sort captures: primary page_visit first, then interactions in sequence order
+        raw_caps.sort(key=lambda c: (0 if c["is_primary"] else 1, c["sequence"], _natural_dir_key(c["json_path"])))
+
+        # Deduplicate `/` and `/home` into a single Home entry (prevents Home + Home (2))
+        if route in ("/", "/home"):
+            if seen_home_page is not None:
+                # Merge any extra non-primary interaction captures (e.g. dropdowns) into the single Home entry
+                for c in raw_caps:
+                    if not c["is_primary"]:
+                        seen_home_page["captures"].append(c)
+                continue
+            home_entry = {
+                "page_id": pid,
+                "route": route,
+                "title": "Home",
+                "raw_title": raw_title,
+                "source_type": str(p.get("sourceType") or "app").lower(),
+                "sequence": first_seq_by_page.get(pid, 1),
+                "captures": raw_caps,
+            }
+            seen_home_page = home_entry
+            visited_pages.append(home_entry)
+            continue
+
+        # Detect record-detail workflows also via folder naming if recordRelationships omitted an edge
+        if pid not in record_detail_parent:
+            if any("detail-workflow" in c["json_rel"].lower() for c in raw_caps):
+                hp = parent_from_history.get(pid)
+                if hp and hp in page_by_id and page_by_id[hp].get("visited"):
+                    record_detail_parent[pid] = hp
+
+        visited_pages.append({
+            "page_id": pid,
+            "route": route,
+            "title": base_title,
+            "raw_title": raw_title,
+            "source_type": str(p.get("sourceType") or "app").lower(),
+            "sequence": first_seq_by_page.get(pid, 999999),
+            "captures": raw_caps,
+        })
+
+    visited_by_id = {vp["page_id"]: vp for vp in visited_pages}
+    # Pages that have record-detail children (so they become parent folders holding their list page + detail workflow)
+    parents_with_detail_children: set[str] = {
+        parent_id for child_id, parent_id in record_detail_parent.items()
+        if child_id in visited_by_id and parent_id in visited_by_id
+    }
+
+    # Resolve each visited page's top-level section / menu placement
+    # page_placement[pid] = (trail, eff_cat_slug, eff_cat_label, parent_slug, parent_label, eff_sec_pos, is_home)
+    page_base_section: dict[str, tuple[str, str, int]] = {}
+    for vp in visited_pages:
+        pid = vp["page_id"]
+        route = vp["route"]
+        title = vp["title"]
+        if route in ("/", "/home"):
+            page_base_section[pid] = ("", "Home", 1)
+            continue
+        if is_public_portal:
+            if any(k in route for k in ("/sign-in", "/sign-up", "/signup", "/login", "/forgot-password", "/reset-password")):
+                page_base_section[pid] = ("getting-started", "Getting Started", 2)
+                continue
+            mp_page = page_by_id.get(menu_parent_by_page.get(pid, ""))
+            hist_p = page_by_id.get(parent_from_history.get(pid, ""))
+            page_base_section[pid] = _public_top_section(route, title, mp_page, hist_p, menus)
+        else:
+            is_auth = any(k in route for k in ("/sign-in", "/sign-up", "/signup", "/login", "/forgot-password"))
+            is_reset = any(k in route for k in ("/reset-password", "/change-password")) and "forgot-password" not in vp["captures"][0]["json_rel"].lower()
+            is_profile = is_reset or any(k in route for k in ("/profile", "/account-settings", "/user-profile"))
+            if is_auth:
+                page_base_section[pid] = ("getting-started", "Getting Started", 2)
+            elif is_profile:
+                page_base_section[pid] = ("user-profile-account-settings", "User Profile & Account Settings", 90)
+            else:
+                matched = _match_menu_from_blueprint(
+                    route=route,
+                    label=title,
+                    path_str=vp["captures"][0]["json_rel"],
+                    menus=menus,
+                )
+                if matched is not None:
+                    page_base_section[pid] = matched
+                else:
+                    mp_id = menu_parent_by_page.get(pid)
+                    mp_p = page_by_id.get(mp_id) if mp_id else None
+                    if mp_p:
+                        mp_lbl = _clean_nav_label(str(mp_p.get("discoveryLabel") or mp_p.get("title") or ""), "General")
+                        page_base_section[pid] = (slugify(mp_lbl), mp_lbl, 50)
+                    else:
+                        cat_slug, cat_lbl = infer_category(route, title, {})
+                        cat_pos = CATEGORY_ORDER.get(cat_slug, (cat_lbl, 50))[1]
+                        page_base_section[pid] = (cat_slug, cat_lbl, cat_pos)
+
+    planned: list[PlannedDoc] = []
+    used_rel_paths: set[str] = set()
+    used_titles_per_folder: dict[str, set[str]] = defaultdict(set)
+    route_to_rel_path: dict[str, str] = {}
+    pos_counter_per_folder: dict[str, int] = defaultdict(int)
+
+    # Order pages so parent list pages are emitted before their record-detail children
+    def _page_sort_key(vp: dict[str, Any]) -> tuple[int, int, int]:
+        pid = vp["page_id"]
+        is_detail = 1 if pid in record_detail_parent and record_detail_parent[pid] in visited_by_id else 0
+        sec_pos = page_base_section.get(pid, ("general", "General", 50))[2]
+        return (is_detail, sec_pos, vp["sequence"])
+
+    for vp in sorted(visited_pages, key=_page_sort_key):
+        pid = vp["page_id"]
+        route = vp["route"]
+        base_title = vp["title"]
+        caps = vp["captures"]
+
+        # Separate dropdown-only captures (for authenticated dashboards) from regular/modal captures
+        regular_caps: list[dict[str, Any]] = []
+        rehomed_dropdowns: list[tuple[dict[str, Any], str, str, str, str, int]] = []
+        for c in caps:
+            c_label = c["label"]
+            c_rel = c["json_rel"]
+            is_dd = c["interaction_type"] == "dropdown" or _is_dropdown_capture(c_label, c_rel)
+            if is_dd and not is_public_portal:
+                it_lbl = _title_from_slug_name(c_label or c["json_path"].stem) or _title_from_slug_name(c["json_path"].parent.name) or "Menu"
+                matched_m = _match_menu_from_blueprint(route="", label=it_lbl, path_str=c_rel, menus=menus)
+                if matched_m is not None:
+                    m_slug, m_lbl, m_pos = matched_m
+                else:
+                    clean_m_lbl = re.sub(r"\s+dropdown$", "", it_lbl, flags=re.IGNORECASE).strip() or it_lbl
+                    m_slug, m_lbl, m_pos = slugify(clean_m_lbl), clean_m_lbl, 80
+                rehomed_dropdowns.append((c, it_lbl, slugify(it_lbl), m_slug, m_lbl, m_pos))
+            else:
+                regular_caps.append(c)
+
+        # Home page: flattened directly at user-guide/home.mdx
+        if route in ("/", "/home"):
+            if regular_caps:
+                home_cap = regular_caps[0]
+                rel_path = "home.mdx"
+                used_rel_paths.add(rel_path)
+                used_titles_per_folder[""].add("home")
+                route_to_rel_path["/"] = rel_path
+                route_to_rel_path["/home"] = rel_path
+                pos_counter_per_folder[""] += 1
+                planned.append(
+                    PlannedDoc(
+                        json_path=home_cap["json_path"],
+                        route="/",
+                        title="Home",
+                        category_slug="",
+                        category_label="Home",
+                        doc_slug="home",
+                        rel_doc_path=rel_path,
+                        parent_category_slug="",
+                        parent_category_label="",
+                        position=1,
+                        section_position=1,
+                        category_trail=[],
+                        screenshot_path=home_cap["screenshot_path"],
+                    )
+                )
+        else:
+            # Determine folder trail & grouping
+            is_detail_child = pid in record_detail_parent and record_detail_parent[pid] in visited_by_id
+            detail_parent_vp = visited_by_id[record_detail_parent[pid]] if is_detail_child else None
+            anchor_pid = detail_parent_vp["page_id"] if detail_parent_vp is not None else pid
+            sec_slug, sec_label, sec_pos = page_base_section.get(anchor_pid, ("general", "General", 50))
+
+            if is_public_portal:
+                trail: list[tuple[str, str, int]] = [(sec_slug, sec_label, sec_pos)]
+                eff_sec_pos = sec_pos
+                base_dir = sec_slug
+                base_dir_label = sec_label
+            elif sec_slug in ("getting-started", "user-profile-account-settings"):
+                trail = [(sec_slug, sec_label, sec_pos)]
+                eff_sec_pos = sec_pos
+                base_dir = sec_slug
+                base_dir_label = sec_label
+            else:
+                eff_sec_pos = 3
+                trail = [("dashboard", "Dashboard", 3)]
+                if sec_slug == "dashboard":
+                    base_dir = "dashboard"
+                    base_dir_label = "Dashboard"
+                else:
+                    base_dir = f"dashboard/{sec_slug}"
+                    base_dir_label = sec_label
+                    trail.append((base_dir, sec_label, sec_pos))
+
+            # Build folder nesting for multi-capture workflows & record-detail workflows
+            if is_detail_child and detail_parent_vp is not None:
+                p_label = detail_parent_vp["title"]
+                p_slug = slugify(p_label)
+                parent_entity_dir = f"{base_dir}/{p_slug}" if p_slug != base_dir.split("/")[-1] else base_dir
+                if parent_entity_dir != base_dir:
+                    p_order = dom_route_order.get(detail_parent_vp["route"], 50)
+                    trail.append((parent_entity_dir, p_label, p_order))
+                detail_lbl = _v2_detail_group_label(base_title, regular_caps[0]["json_path"], p_label)
+                detail_slug = slugify(detail_lbl)
+                if len(regular_caps) > 1:
+                    eff_cat_slug = f"{parent_entity_dir}/{detail_slug}"
+                    eff_cat_label = detail_lbl
+                    parent_slug, parent_label = parent_entity_dir, p_label
+                    trail.append((eff_cat_slug, eff_cat_label, 50))
+                else:
+                    eff_cat_slug = parent_entity_dir
+                    eff_cat_label = p_label
+                    parent_slug, parent_label = base_dir, base_dir_label
+                group_title_for_cleaning = detail_lbl
+            else:
+                ent_slug = slugify(base_title)
+                needs_entity_folder = (
+                    (len(regular_caps) > 1 or pid in parents_with_detail_children)
+                    and ent_slug != base_dir.split("/")[-1]
+                )
+                if needs_entity_folder:
+                    eff_cat_slug = f"{base_dir}/{ent_slug}"
+                    eff_cat_label = base_title
+                    parent_slug, parent_label = base_dir, base_dir_label
+                    ent_pos = dom_route_order.get(route, 50)
+                    trail.append((eff_cat_slug, eff_cat_label, ent_pos))
+                else:
+                    eff_cat_slug = base_dir
+                    eff_cat_label = base_dir_label
+                    parent_slug = trail[-2][0] if len(trail) >= 2 else ""
+                    parent_label = trail[-2][1] if len(trail) >= 2 else ""
+                group_title_for_cleaning = base_title
+
+            # Emit one PlannedDoc per capture in regular_caps
+            for cap_idx, cap in enumerate(regular_caps):
+                jp: Path = cap["json_path"]
+                c_label = cap["label"]
+                c_itype = cap["interaction_type"]
+                is_modal = (c_itype == "modal") or _is_modal_capture(c_label, cap["json_rel"])
+
+                if len(regular_caps) == 1:
+                    if is_detail_child:
+                        final_title = group_title_for_cleaning
+                    elif sec_slug == "user-profile-account-settings" and base_title.lower() == "reset password":
+                        final_title = "Change Password"
+                    else:
+                        final_title = base_title
+                else:
+                    # Multi-capture workflow (e.g. People -> Agency, Vendors; Clause Library -> Add Filter, Filter, Keyword Filter)
+                    if cap["is_primary"] and not c_label:
+                        final_title = f"{group_title_for_cleaning} Overview"
+                    else:
+                        raw_step = c_label or _title_from_slug_name(jp.stem) or _title_from_slug_name(jp.parent.name) or f"Step {cap_idx + 1}"
+                        raw_step = _clean_nav_label(raw_step, f"Step {cap_idx + 1}")
+                        final_title = _clean_subtab_title(raw_step, group_title_for_cleaning)
+                        if is_detail_child and detail_parent_vp is not None:
+                            final_title = _strip_parent_prefix(final_title, detail_parent_vp["title"])
+
+                doc_slug = slugify(final_title)
+                folder_titles = used_titles_per_folder[eff_cat_slug]
+                if final_title.lower() in folder_titles:
+                    if final_title.endswith("Overview"):
+                        continue
+                    n = 2
+                    while f"{final_title} ({n})".lower() in folder_titles:
+                        n += 1
+                    final_title = f"{final_title} ({n})"
+                folder_titles.add(final_title.lower())
+
+                rel_path = f"{eff_cat_slug}/{doc_slug}.mdx" if eff_cat_slug else f"{doc_slug}.mdx"
+                if rel_path in used_rel_paths:
+                    cand = doc_slug
+                    n = 2
+                    while (f"{eff_cat_slug}/{cand}.mdx" if eff_cat_slug else f"{cand}.mdx") in used_rel_paths:
+                        cand = f"{doc_slug}-{n}"
+                        n += 1
+                    doc_slug = cand
+                    rel_path = f"{eff_cat_slug}/{doc_slug}.mdx" if eff_cat_slug else f"{doc_slug}.mdx"
+
+                used_rel_paths.add(rel_path)
+                route_to_rel_path.setdefault(route, rel_path)
+                pos_counter_per_folder[eff_cat_slug] += 1
+                planned.append(
+                    PlannedDoc(
+                        json_path=jp,
+                        route=route,
+                        title=final_title,
+                        category_slug=eff_cat_slug,
+                        category_label=eff_cat_label,
+                        doc_slug=doc_slug,
+                        rel_doc_path=rel_path,
+                        parent_category_slug=parent_slug,
+                        parent_category_label=parent_label,
+                        position=pos_counter_per_folder[eff_cat_slug],
+                        section_position=eff_sec_pos,
+                        category_trail=list(trail),
+                        is_modal_overlay=is_modal,
+                        screenshot_path=cap["screenshot_path"],
+                    )
+                )
+
+        # Rehome authenticated dashboard dropdown-only captures (same smart pruning as v1)
+        for cap, r_title, r_slug, m_slug, m_lbl, m_pos in rehomed_dropdowns:
+            menu_dir = f"dashboard/{m_slug}"
+            r_trail = [("dashboard", "Dashboard", 3), (menu_dir, m_lbl, m_pos)]
+            r_folder_titles = used_titles_per_folder[menu_dir]
+            if r_title.lower() in r_folder_titles:
+                n = 2
+                while f"{r_title} ({n})".lower() in r_folder_titles:
+                    n += 1
+                r_title = f"{r_title} ({n})"
+            r_folder_titles.add(r_title.lower())
+
+            r_rel = f"{menu_dir}/{r_slug}.mdx"
+            if r_rel in used_rel_paths:
+                cand = r_slug
+                n = 2
+                while f"{menu_dir}/{cand}.mdx" in used_rel_paths:
+                    cand = f"{r_slug}-{n}"
+                    n += 1
+                r_slug = cand
+                r_rel = f"{menu_dir}/{r_slug}.mdx"
+
+            used_rel_paths.add(r_rel)
+            pos_counter_per_folder[menu_dir] += 1
+            planned.append(
+                PlannedDoc(
+                    json_path=cap["json_path"],
+                    route=f"/{m_slug}",
+                    title=r_title,
+                    category_slug=menu_dir,
+                    category_label=m_lbl,
+                    doc_slug=r_slug,
+                    rel_doc_path=r_rel,
+                    parent_category_slug="dashboard",
+                    parent_category_label="Dashboard",
+                    position=pos_counter_per_folder[menu_dir],
+                    section_position=3,
+                    category_trail=r_trail,
+                    is_dropdown_only=True,
+                    screenshot_path=cap["screenshot_path"],
+                )
+            )
+
+    # Smart Dropdown Pruning for authenticated portals (keep dropdown captures only in empty menus)
+    menus_with_real_pages: set[str] = set()
+    for d in planned:
+        if not d.is_dropdown_only and d.category_slug.startswith("dashboard/"):
+            parts = d.category_slug.split("/")
+            if len(parts) >= 2:
+                menus_with_real_pages.add(f"{parts[0]}/{parts[1]}")
+
+    filtered: list[PlannedDoc] = []
+    for d in planned:
+        if d.is_dropdown_only:
+            parts = d.category_slug.split("/")
+            menu_key = f"{parts[0]}/{parts[1]}" if len(parts) >= 2 else d.category_slug
+            if menu_key in menus_with_real_pages:
+                continue
+        filtered.append(d)
+
+    # Discover standalone `<portal>/forgot-password/` steps if present and not already included
+    seen_jsons: set[Path] = set()
+    for d in filtered:
+        try:
+            seen_jsons.add(d.json_path.resolve())
+        except OSError:
+            seen_jsons.add(d.json_path)
+
+    fp_docs = _discover_forgot_password_docs(input_dir, seen_jsons, used_rel_paths, route_to_rel_path)
+    if fp_docs:
+        insert_at = 0
+        for i, d in enumerate(filtered):
+            if d.category_slug in ("", "getting-started"):
+                insert_at = i + 1
+        filtered[insert_at:insert_at] = fp_docs
+
+    return filtered, route_to_rel_path
+
+
+def _resolve_nav_json_path(input_dir: Path, raw_path: str) -> Path:
+    norm = raw_path.replace("\\", "/").lstrip("/")
+    cand = input_dir / Path(norm)
+    if cand.is_file():
+        return cand
+    for marker in ("pages/", "login/", "forgot-password/"):
+        idx = norm.lower().find(marker)
+        if idx != -1:
+            alt = input_dir / Path(norm[idx:])
+            if alt.is_file():
+                return alt
+    return cand
+
+
 def build_site_graph_from_navigation(
     input_dir: Path,
     portal_structure: dict[str, Any] | None = None,
+    portal: str | None = None,
 ) -> tuple[list[PlannedDoc], dict[str, str]] | None:
     """Build a zero-hardcoding hybrid site graph:
-      1. Fixed universal core: Home -> Authentication (natural auth flow order)
-      2. Dynamic Dashboard: portal-specific menus discovered via Vision + Playwright DOM nav
-      3. Trailing User Profile / Account Settings
+      - If v1 `navigation/documentation-structure.json` exists, runs the proven v1 builder untouched.
+      - Otherwise, if v2.0 `navigation/navigation-flow.json` exists, runs the v2.0 builder.
     """
     nav_dir = input_dir / "navigation"
     doc_struct_path = nav_dir / "documentation-structure.json"
     if not doc_struct_path.is_file():
+        nav_v2 = _load_v2_navigation_flow(input_dir)
+        if nav_v2 is not None:
+            return _build_site_graph_from_v2_navigation(
+                input_dir, nav_v2, portal_structure=portal_structure, portal=portal
+            )
         return None
 
     doc_struct = load_and_check_json_file(doc_struct_path)
     if not isinstance(doc_struct, dict) or not isinstance(doc_struct.get("sections"), list):
+        nav_v2 = _load_v2_navigation_flow(input_dir)
+        if nav_v2 is not None:
+            return _build_site_graph_from_v2_navigation(
+                input_dir, nav_v2, portal_structure=portal_structure, portal=portal
+            )
         return None
 
     menus = list((portal_structure or {}).get("menus") or [])
@@ -973,7 +1749,7 @@ def build_site_graph_from_navigation(
                         primary_jsons = []
 
                 for pj in primary_jsons[:1]:
-                    jp = input_dir / Path(pj)
+                    jp = _resolve_nav_json_path(input_dir, pj)
                     if not jp.is_file():
                         continue
                     file_lbl = _title_from_slug_name(jp.stem) or _title_from_slug_name(jp.parent.name)
@@ -993,7 +1769,7 @@ def build_site_graph_from_navigation(
                     raw_it_lbl = str(it.get("label") or "")
                     if not ij:
                         continue
-                    jp = input_dir / Path(ij)
+                    jp = _resolve_nav_json_path(input_dir, ij)
                     if not jp.is_file():
                         continue
                     folder_lbl = _title_from_slug_name(jp.parent.name)
@@ -1305,3 +2081,6 @@ def build_site_graph_from_navigation(
             filtered[idx_slot] = d
 
     return filtered, route_to_rel_path
+```[cite: 8]
+
+Isko `scripts/mdx_generator/site_graph.py` mein commit karke pehle **`start_from: generate` + `mock_ai: true`** chala lo, phir teeno builds green hote hi **`mock_ai: false`** pe final deploy kar dena.
