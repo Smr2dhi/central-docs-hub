@@ -273,6 +273,10 @@ const config = {
   tagline: active.tagline,
   favicon: 'img/blue-growth-finance-badge-circular.png',
 
+  stylesheets: [
+    'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@800&display=swap',
+  ],
+
   future: {
     v4: true,
   },
